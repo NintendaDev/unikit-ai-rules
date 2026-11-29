@@ -2,7 +2,7 @@
 
 > See also: [unity-cli.md](../unity-cli.md) · [unity-cli-assets-import.md](unity-cli-assets-import.md) · [unity-cli-gameobjects-components.md](unity-cli-gameobjects-components.md) · [unity-cli-playmode-runtime.md](unity-cli-playmode-runtime.md) · [unity-cli-settings-packages.md](unity-cli-settings-packages.md)
 
-Written against Unity CLI 1.0.0-beta.14 and com.unity.pipeline 0.9.1-exp.1; the live catalog (`unity command --query <term> --format json`) outranks this page.
+Written against Unity CLI 1.1.0 and com.unity.pipeline 1.0.1; the live catalog (`unity command --query <term> --format json`) outranks this page.
 
 ---
 
@@ -18,9 +18,9 @@ Run as `unity command material <verb> --<param> <value>` against a ready Editor 
 | Read shader, queue, keywords and every property value | `material get_properties --material Materials/Wall.mat --format json` |
 | Set colors, floats, vectors, textures | `material set_properties --material M --properties '{...}'` |
 | Swap the shader | `material set_properties --material M --shader "<name>"` |
-| Toggle keywords / render queue | `--enableKeywords '["_EMISSION"]'`, `--disableKeywords '[...]'`, `--renderQueue 3000` (`-1` inherits) |
-| Preview an edit | add `--dry_run true` |
-| Find materials | `asset find --type Material --search_in Materials` |
+| Toggle keywords / render queue | `--enable-keywords '["_EMISSION"]'`, `--disable-keywords '[...]'`, `--render-queue 3000` (`-1` inherits) |
+| Preview an edit | add `--dry-run true` |
+| Find materials | `asset find --type Material --search-in Materials` |
 | Put a material on a renderer | `component set_field` (scene mutation, [unity-cli-gameobjects-components.md](unity-cli-gameobjects-components.md)) |
 
 Shell note: JSON values use Git Bash quoting (single quotes around the value). In Windows PowerShell 5.1 write each inner `"` as `\"`; PowerShell 7.3+ accepts the Git Bash form.
@@ -30,7 +30,7 @@ Shell note: JSON values use Git Bash quoting (single quotes around the value). I
 **When:** before the first `set_properties` on any shader you have not used in this session.
 
 ```bash
-unity command material list_shaders --filter "Lit" --includeBuiltin false --limit 50 --format json
+unity command material list_shaders --filter "Lit" --include-builtin false --limit 50 --format json
 unity command material get_shader_properties --shader "Universal Render Pipeline/Lit" --format json
 ```
 
@@ -41,7 +41,7 @@ unity command material get_shader_properties --shader "Universal Render Pipeline
 ## Create a material asset
 
 ```bash
-unity command asset create --path Materials/Wall.mat --type UnityEngine.Material --shader "Universal Render Pipeline/Lit" --dry_run true
+unity command asset create --path Materials/Wall.mat --type UnityEngine.Material --shader "Universal Render Pipeline/Lit" --dry-run true
 unity command asset create --path Materials/Wall.mat --type UnityEngine.Material --shader "Universal Render Pipeline/Lit"
 unity command material get_properties --material Materials/Wall.mat --format json
 ```
@@ -52,10 +52,10 @@ unity command material get_properties --material Materials/Wall.mat --format jso
 ## Set properties, keywords and render queue
 
 ```bash
-unity command material set_properties --material Materials/Wall.mat --properties '{"_BaseColor":"#3366FFFF"}' --dry_run true
+unity command material set_properties --material Materials/Wall.mat --properties '{"_BaseColor":"#3366FFFF"}' --dry-run true
 unity command material set_properties --material Materials/Wall.mat --properties '{"_BaseColor":[0.2,0.4,1,1],"_Metallic":0.0}'
 unity command material set_properties --material Materials/Wall.mat --properties '{"_BaseMap":{"path":"Assets/Art/wall.png"}}'
-unity command material set_properties --material Materials/Wall.mat --enableKeywords '["_EMISSION"]' --properties '{"_EmissionColor":[1,0.5,0,1]}'
+unity command material set_properties --material Materials/Wall.mat --enable-keywords '["_EMISSION"]' --properties '{"_EmissionColor":[1,0.5,0,1]}'
 ```
 
 | Shader property type | JSON value |
@@ -66,7 +66,7 @@ unity command material set_properties --material Materials/Wall.mat --enableKeyw
 | Texture (`TexEnv`) | an object reference such as `{"path":"Assets/..."}` or `{"guid":"..."}`; `null` clears it |
 
 - A reassigned `--shader` is applied before the properties, so the new names resolve against the new shader.
-- Names that do not exist and values of the wrong type are reported in `unknown[]` while the call still returns normally. Run `--dry_run true` (it reports `applied[]` and `unknown[]` without writing), and treat any `unknown` entry as a failed edit.
+- Names that do not exist and values of the wrong type are reported in `unknown[]` while the call still returns normally. Run `--dry-run true` (it reports `applied[]` and `unknown[]` without writing), and treat any `unknown` entry as a failed edit.
 - `confirm` is not needed for editing an existing material.
 - **Verify:** `material get_properties` again and compare each changed value; for a visual check use a screenshot ([unity-cli-playmode-runtime.md](unity-cli-playmode-runtime.md)).
 - **Pitfalls:** a keyword is not a property: enabling `_EMISSION` shows nothing until `_EmissionColor` is non-black, and setting the color without the keyword does the same. Hex colors use the `#RRGGBBAA` form. Every enabled keyword can add shader variants to the build; enable only what the look needs.

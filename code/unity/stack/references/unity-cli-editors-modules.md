@@ -1,7 +1,7 @@
 # Unity CLI — Editors, modules and releases
 > See also: [../unity-cli.md](../unity-cli.md) · [unity-cli-projects-templates.md](unity-cli-projects-templates.md) · [unity-cli-build-ci.md](unity-cli-build-ci.md) · [unity-cli-install-diagnostics.md](unity-cli-install-diagnostics.md)
 
-Written against Unity CLI 1.0.0-beta.14; the CLI's own `--help` outranks this page.
+Written against Unity CLI 1.1.0; the CLI's own `--help` outranks this page.
 
 ---
 
@@ -15,7 +15,7 @@ Written against Unity CLI 1.0.0-beta.14; the CLI's own `--help` outranks this pa
 | Release details / download info of a version | `unity editors info <version> --format json` (`--architecture x86_64\|arm64`) |
 | Install an Editor + platform modules | `unity install lts --module android --module ios --yes --accept-eula` |
 | Preview an install | `unity install <version> --dry-run --format json` |
-| List module ids of a version | `unity install <version> --list-modules --format json` or `unity modules list <version>` |
+| List module ids of a version | `unity install <version> --list-modules --format json` or `unity modules <version>` |
 | Add modules to an installed Editor | `unity install-modules -e <version> -m android --yes --accept-eula` |
 | Install what a project requires | `unity projects require "<project>" --yes` |
 | Newest patch of an installed line | `unity editors upgrade <version>` (`--all`, `--dry-run`) |
@@ -73,7 +73,7 @@ unity install-modules -e 6000.0.47f1 -m android --reinstall --yes  # repair; --f
 unity editors module remove 6000.0.47f1 -m android --yes           # deletes module files; --yes required non-interactively
 ```
 
-`--list` excludes `--module` and `--all`. `editors module add|remove|list|refresh` and the singular `unity editor module ...` are the same subcommands. Modules of an Editor registered with `editors add` are discoverable too. Verify with `modules list <version> --format json` (`isInstalled`).
+`--list` excludes `--module` and `--all`. `editors module add|remove|refresh` and the singular `unity editor module ...` are the same subcommands; since CLI 1.0.0-beta.15 the listing is `unity editors modules <version>` without a `list` word. Modules of an Editor registered with `editors add` are discoverable too. Verify with `unity modules <version> --format json` (`isInstalled`).
 
 ## Concurrent installs and the install lock
 

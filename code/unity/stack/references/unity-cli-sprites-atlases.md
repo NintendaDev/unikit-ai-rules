@@ -2,7 +2,7 @@
 
 > See also: [unity-cli.md](../unity-cli.md) · [unity-cli-assets-import.md](unity-cli-assets-import.md) · [unity-cli-scripts-compile-eval.md](unity-cli-scripts-compile-eval.md) · [unity-cli-settings-packages.md](unity-cli-settings-packages.md) · [unity-cli-gameobjects-components.md](unity-cli-gameobjects-components.md)
 
-Written against Unity CLI 1.0.0-beta.14 and com.unity.pipeline 0.9.1-exp.1; the live catalog (`unity command --query <term> --format json`) outranks this page.
+Written against Unity CLI 1.1.0 and com.unity.pipeline 1.0.1; the live catalog (`unity command --query <term> --format json`) outranks this page.
 
 ---
 
@@ -35,12 +35,12 @@ Shell note: JSON and C# below use Git Bash quoting (single quotes around the val
 ## Import a texture as a sprite
 
 ```bash
-unity command asset set_import_settings --asset Art/hero_sheet.png --settings '{"textureType":"Sprite","spriteImportMode":"Multiple","spritePixelsPerUnit":32,"filterMode":"Point","mipmapEnabled":false}' --dry_run true
+unity command asset set_import_settings --asset Art/hero_sheet.png --settings '{"textureType":"Sprite","spriteImportMode":"Multiple","spritePixelsPerUnit":32,"filterMode":"Point","mipmapEnabled":false}' --dry-run true
 unity command asset set_import_settings --asset Art/hero_sheet.png --settings '{"textureType":"Sprite","spriteImportMode":"Multiple","spritePixelsPerUnit":32,"filterMode":"Point","mipmapEnabled":false}'
 unity command asset get_import_settings --asset Art/hero_sheet.png --format json
 ```
 
-- `textureType` must be `Sprite`, and `spriteImportMode` must be `Multiple` before a sheet can hold several sprites (`Single` for one sprite). Names are TextureImporter property names; the `--dry_run` reply lists names it does not know.
+- `textureType` must be `Sprite`, and `spriteImportMode` must be `Multiple` before a sheet can hold several sprites (`Single` for one sprite). Names are TextureImporter property names; the `--dry-run` reply lists names it does not know.
 - Pixel art: Point filter, no mipmaps, no compression, and one `spritePixelsPerUnit` for the whole project. Compression and per-platform max size are platform overrides: `get_import_settings --platform Android` reads them, writing them needs C# ([unity-cli-assets-import.md](unity-cli-assets-import.md)).
 - **Verify:** read the settings back and compare each changed name. **Pitfall:** a misspelled name is reported only in the unknown list.
 
@@ -89,12 +89,12 @@ public static class SliceSheet
 ```
 
 ```bash
-unity command script run --file AgentScripts/SliceSheet.cs --entry SliceSheet.Grid --args '["Assets/Art/hero_sheet.png",32,32]' --dry_run true
+unity command script run --file AgentScripts/SliceSheet.cs --entry SliceSheet.Grid --args '["Assets/Art/hero_sheet.png",32,32]' --dry-run true
 unity command script run --file AgentScripts/SliceSheet.cs --entry SliceSheet.Grid --args '["Assets/Art/hero_sheet.png",32,32]'
 unity command script eval --code 'return UnityEditor.AssetDatabase.LoadAllAssetRepresentationsAtPath("Assets/Art/hero_sheet.png").Length;'
 ```
 
-- `--dry_run true` only compiles and reports diagnostics; nothing runs. Rects use a bottom-left origin, hence the top-down row loop.
+- `--dry-run true` only compiles and reports diagnostics; nothing runs. Rects use a bottom-left origin, hence the top-down row loop.
 - The snippet replaces every existing sprite with new IDs, which orphans scenes and prefabs that reference the old sprites. When sprites are already referenced, keep the existing `spriteID` for rects that overlap the old ones (the official helper has DeleteAll, Smart and Safe modes) instead of regenerating.
 - **Pivot:** set `pivot` and `alignment = SpriteAlignment.Custom` together; a custom pivot requires `Custom`. Use enum names, never raw numbers. Requires `EditPivot`; call `SetSpriteRects`, `Apply`, then `SaveAndReimport`.
 - **9-slice border:** `SpriteRect.border` is a `Vector4` (left, bottom, right, top) in original pixels; requires `EditBorder`. The `Image` component must still use type Sliced ([unity-cli-gameobjects-components.md](unity-cli-gameobjects-components.md)).

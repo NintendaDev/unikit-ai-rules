@@ -2,7 +2,7 @@
 
 > See also: [unity-cli.md](../unity-cli.md) · [unity-cli-sprites-atlases.md](unity-cli-sprites-atlases.md) · [unity-cli-materials-shaders.md](unity-cli-materials-shaders.md) · [unity-cli-projects-templates.md](unity-cli-projects-templates.md) · [unity-cli-version-control.md](unity-cli-version-control.md)
 
-Written against Unity CLI 1.0.0-beta.14 and com.unity.pipeline 0.9.1-exp.1; the live catalog (`unity command --query <term> --format json`) outranks this page.
+Written against Unity CLI 1.1.0 and com.unity.pipeline 1.0.1; the live catalog (`unity command --query <term> --format json`) outranks this page.
 
 ---
 
@@ -16,13 +16,13 @@ Commands run as `unity command asset <verb> --<param> <value>` against a ready E
 | Create a folder | `asset create_folder --path Gameplay/Enemies` | creates intermediate folders; no confirm |
 | Create a ScriptableObject, material or other asset | `asset create --path Data/Config.asset --type MyGame.GameConfig` | `--shader` applies to materials only |
 | Bring an external file in (texture, audio, model, text) | `asset import --source <absolute file> --path Art/hero.png` | copies, then imports |
-| Move or rename (keeps GUID) | `asset move --asset A --destination B`, `asset rename --asset A --new_name N` | `new_name` has no folder part |
+| Move or rename (keeps GUID) | `asset move --asset A --destination B`, `asset rename --asset A --new-name N` | `new-name` has no folder part |
 | Copy (new GUID) | `asset copy --asset A --destination B` | |
 | Delete | `asset delete --asset A --confirm true` | refused without `confirm`; not undoable |
-| Find | `asset find --type Material --search_in Materials` | one of `type`, `name`, `label` is required; `limit` defaults to 200 |
+| Find | `asset find --type Material --search-in Materials` | one of `type`, `name`, `label` is required; `limit` defaults to 200 |
 | Read / write importer settings | `asset get_import_settings`, `asset set_import_settings --settings '{...}'` | |
 | Read / write a UTF-8 text file | `asset read_text`, `asset write_text` | UXML, USS, JSON, plain text |
-| Preview any overwriting or destructive call | add `--dry_run true` | `dry_run` wins even when `confirm` is also true |
+| Preview any overwriting or destructive call | add `--dry-run true` | `dry-run` wins even when `confirm` is also true |
 
 Shell note: JSON and markup values use Git Bash quoting (single quotes around the value). In Windows PowerShell 5.1 write each inner `"` as `\"`; PowerShell 7.3+ accepts the Git Bash form. Pass absolute file paths with forward slashes. C# quoting is owned by [unity-cli-scripts-compile-eval.md](unity-cli-scripts-compile-eval.md).
 
@@ -43,22 +43,22 @@ unity command authoring set_root --root Assets/AgentWork
 
 ```bash
 unity command asset create_folder --path Data
-unity command asset create --path Data/Balance.asset --type MyGame.BalanceConfig --dry_run true
+unity command asset create --path Data/Balance.asset --type MyGame.BalanceConfig --dry-run true
 unity command asset create --path Data/Balance.asset --type MyGame.BalanceConfig
 unity command component set_field --target Assets/Data/Balance.asset --field maxLives --value 3
 unity command component get_fields --target Assets/Data/Balance.asset --field maxLives
 ```
 
 - `path` includes the extension (`.asset`, `.mat`). `type` is a short or fully qualified name of a creatable `UnityEngine.Object` subclass; a ScriptableObject type must already be compiled (`script create` -> recompile loop is owned by [unity-cli-scripts-compile-eval.md](unity-cli-scripts-compile-eval.md)).
-- Creating over an existing asset needs `--confirm true`; without it the call is refused. Run `--dry_run true` first when the path may exist.
+- Creating over an existing asset needs `--confirm true`; without it the call is refused. Run `--dry-run true` first when the path may exist.
 - Materials: pass `--type UnityEngine.Material` and optionally `--shader "Universal Render Pipeline/Lit"`. Without `--shader` the default is URP/Lit when a scriptable render pipeline is active, otherwise Standard. Property editing is in [unity-cli-materials-shaders.md](unity-cli-materials-shaders.md).
 - Field writes on an asset use `component set_field` / `component get_fields` (field path syntax such as `items.Array.data[0]`).
-- **Verify:** `asset find --name Balance --search_in Data`, then `component get_fields` for the values. A field write is only in memory until the asset is saved; confirm it reached disk (a read-only look at the `.asset` YAML with `asset read_text` is enough) before committing. Saving behaviour of field writes is not stated in the docs.
+- **Verify:** `asset find --name Balance --search-in Data`, then `component get_fields` for the values. A field write is only in memory until the asset is saved; confirm it reached disk (a read-only look at the `.asset` YAML with `asset read_text` is enough) before committing. Saving behaviour of field writes is not stated in the docs.
 
 ## Import an external file
 
 ```bash
-unity command asset import --source "<absolute path>/hero.png" --path Art/Characters/hero.png --dry_run true
+unity command asset import --source "<absolute path>/hero.png" --path Art/Characters/hero.png --dry-run true
 unity command asset import --source "<absolute path>/hero.png" --path Art/Characters/hero.png
 unity command asset get_import_settings --asset Art/Characters/hero.png --format json
 ```
@@ -71,9 +71,9 @@ unity command asset get_import_settings --asset Art/Characters/hero.png --format
 ## Move, rename, copy, delete
 
 ```bash
-unity command asset move --asset Art/old/hero.png --destination Art/Characters/hero.png --dry_run true
+unity command asset move --asset Art/old/hero.png --destination Art/Characters/hero.png --dry-run true
 unity command asset move --asset Art/old/hero.png --destination Art/Characters/hero.png
-unity command asset delete --asset Art/Characters/unused.png --dry_run true
+unity command asset delete --asset Art/Characters/unused.png --dry-run true
 unity command asset delete --asset Art/Characters/unused.png --confirm true
 ```
 
@@ -85,12 +85,12 @@ unity command asset delete --asset Art/Characters/unused.png --confirm true
 ## Find assets
 
 ```bash
-unity command asset find --type Material --search_in Materials --limit 50 --format json
-unity command asset find --name Hud --search_in UI
+unity command asset find --type Material --search-in Materials --limit 50 --format json
+unity command asset find --name Hud --search-in UI
 unity command asset find --label Boss
 ```
 
-At least one of `type`, `name`, `label`; `search_in` is relative to the authoring root. A type filter is matched against each asset's actual main type, so filter by the concrete type name (`Material`, `MyGame.GameConfig`). Results are capped by `limit`; raise it for big folders.
+At least one of `type`, `name`, `label`; `search-in` is relative to the authoring root. A type filter is matched against each asset's actual main type, so filter by the concrete type name (`Material`, `MyGame.GameConfig`). Results are capped by `limit`; raise it for big folders.
 
 ## Import settings (read, write, verify)
 
@@ -98,12 +98,12 @@ At least one of `type`, `name`, `label`; `search_in` is relative to the authorin
 
 ```bash
 unity command asset get_import_settings --asset Art/ui_icon.png --platform Android --format json
-unity command asset set_import_settings --asset Art/ui_icon.png --settings '{"textureType":"Sprite","isReadable":false}' --dry_run true
+unity command asset set_import_settings --asset Art/ui_icon.png --settings '{"textureType":"Sprite","isReadable":false}' --dry-run true
 unity command asset set_import_settings --asset Art/ui_icon.png --settings '{"textureType":"Sprite","isReadable":false}'
 unity command asset get_import_settings --asset Art/ui_icon.png --format json
 ```
 
-- `settings` is a JSON object of importer property or field names to values; enums go in by name. `--dry_run true` reports which names would apply and which are unknown. Run it first and treat an unknown name as a failed call, not a warning.
+- `settings` is a JSON object of importer property or field names to values; enums go in by name. `--dry-run true` reports which names would apply and which are unknown. Run it first and treat an unknown name as a failed call, not a warning.
 - `get_import_settings` returns settings by importer type (texture, model, audio) plus one platform block (`Default | Standalone | iOS | Android | WebGL | tvOS`).
 - `set_import_settings` has no platform parameter. Per-platform overrides (max size, compression format) are written with C# through `script run`; see [unity-cli-scripts-compile-eval.md](unity-cli-scripts-compile-eval.md).
 - Settings live in the `.meta` file and re-import the asset. Never edit the `.meta` by hand.
@@ -115,12 +115,12 @@ unity command asset get_import_settings --asset Art/ui_icon.png --format json
 
 ```bash
 unity command asset read_text --path UI/Hud.uxml
-unity command asset write_text --path UI/Hud.uss --contents '.root { flex-grow: 1; }' --dry_run true
+unity command asset write_text --path UI/Hud.uss --contents '.root { flex-grow: 1; }' --dry-run true
 unity command asset write_text --path UI/Hud.uss --contents '.root { flex-grow: 1; }'
 unity command asset import --source "<scratch>/Hud.uxml" --path UI/Hud.uxml --confirm true
 ```
 
-- `write_text` replaces the whole file and then imports it; overwriting needs `--confirm true`. `read_text` rejects files over 1 MiB (`max_bytes`).
+- `write_text` replaces the whole file and then imports it; overwriting needs `--confirm true`. `read_text` rejects files over 1 MiB (`max-bytes`).
 - For long or quote-heavy markup, write the file outside the project with your normal file tool and bring it in with `asset import` instead of squeezing it through a shell argument (an inference from `asset import`; confirm with `read_text`).
 - Write each file complete, never a draft: a half-written UXML is a parse error the moment the Editor imports it. Finish all related files (UXML, USS, `PanelSettings`) before checking.
 - UXML rules that fail silently: one top-level element, `<ui:Style src="..."/>` for stylesheets, no `style="..."` attributes. USS is a CSS subset: no `gap`, `z-index`, `box-shadow`, `border` shorthand or gradients; images use `url("project://database/Assets/...")`.
@@ -136,8 +136,8 @@ unity command asset import --source "<scratch>/Hud.uxml" --path UI/Hud.uxml --co
 ## Pitfalls
 
 - A reply of success is not evidence: read back `find`, `get_import_settings` or `read_text` (false success, eaten parameter).
-- A misspelled importer property in `settings` is reported as unknown only if you look; use `--dry_run` and read the unknown list.
+- A misspelled importer property in `settings` is reported as unknown only if you look; use `--dry-run` and read the unknown list.
 - Forgetting `--confirm true` is refused, not skipped: the file stays as it was.
-- `asset find` with no filter fails; with a wrong `search_in` it returns nothing, which reads like "asset missing".
+- `asset find` with no filter fails; with a wrong `search-in` it returns nothing, which reads like "asset missing".
 - Hand-editing `.meta`, `.asset` or `.prefab` files while an Editor is reachable breaks GUIDs and is invisible to the Editor until a reimport (rule in [unity-cli.md](../unity-cli.md)).
 - `.unitypackage` export and import are standalone `unity assets ...` commands owned by [unity-cli-projects-templates.md](unity-cli-projects-templates.md).

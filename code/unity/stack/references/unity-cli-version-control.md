@@ -2,7 +2,7 @@
 
 > See also: [unity-cli-multi-editor-worktrees.md](unity-cli-multi-editor-worktrees.md), [unity-cli-projects-templates.md](unity-cli-projects-templates.md), [unity-cli-assets-import.md](unity-cli-assets-import.md), [unity-cli-build-ci.md](unity-cli-build-ci.md)
 
-Written against Unity CLI 1.0.0-beta.14; the CLI's own `--help` outranks this page.
+Written against Unity CLI 1.1.0; the CLI's own `--help` outranks this page.
 
 ---
 
@@ -25,7 +25,7 @@ Written against Unity CLI 1.0.0-beta.14; the CLI's own `--help` outranks this pa
 | Assets, assemblies, tests a change reaches | `unity vcs affected --since <ref>` |
 | List, explain, resolve merge conflicts | `unity vcs conflicts` / `explain <path>` / `resolve <path>` |
 | Find binaries to move into LFS | `unity vcs git migrate-lfs` (prints the command, never runs it) |
-| A second checkout for another branch or agent | `unity vcs git worktree add <branch> --into <dir>` |
+| A second checkout for another branch or agent | `unity vcs git worktree add <branch> --output-dir <dir>` |
 | Which providers this machine can reach, as whom | `unity vcs providers` |
 | UVCS locks, changesets, review | `unity vcs uvcs …`; anything else `unity uvcs <cm args>` |
 
@@ -143,13 +143,13 @@ It prints a `git lfs migrate import` command and runs nothing. That command rewr
 **When:** several agent sessions or branches need separate checkouts, each with its own Editor.
 
 ```bash
-unity vcs git worktree add feature/lighting --into ../lighting --format json
-unity vcs git worktree add feature/lighting --into ../lighting --dry-run     # plan only
-unity vcs git worktree add feature/lighting --into ../lighting --seed full --install-editor
+unity vcs git worktree add feature/lighting --output-dir ../lighting --format json
+unity vcs git worktree add feature/lighting --output-dir ../lighting --dry-run     # plan only
+unity vcs git worktree add feature/lighting --output-dir ../lighting --seed full --install-editor
 unity vcs git worktree remove ../lighting
 ```
 
-It creates the git worktree (the branch is created from `HEAD` if missing), copies a seeded `Library`, and registers a Hub row. `--seed` is `cache`, `full` or `none`; the default withholds `PackageCache/` because UPM refills it. `--no-register` keeps a short-lived checkout out of `unity projects list`.
+It creates the git worktree (the branch is created from `HEAD` if missing), copies a seeded `Library`, and registers a Hub row. `--seed` is `cache`, `full` or `none`; the default withholds `PackageCache/` because UPM refills it. `--no-register` keeps a short-lived checkout out of the `unity projects` listing.
 
 **Verify:** read `worktree`, `project`, `repository`, `sourceProject` from the JSON output (human output masks the account name in home paths; field placement under `data` is unconfirmed). The Unity project is `<worktree>` when it sits at the repository root, else `<worktree>/<its folder>`. `git worktree list` shows the checkout.
 
@@ -157,7 +157,7 @@ It creates the git worktree (the branch is created from `HEAD` if missing), copi
 
 ## Case: UVCS day to day
 
-`unity vcs uvcs <verb>` wraps reads that join `cm` data to the project (`locks` also shows which locks cover files you changed; `changesets --limit 50`; `review list/comments/reply/resolve`). `unity uvcs <args>` forwards verbatim to `cm` (shelves, partial checkout, taking or releasing a lock). Prefer the wrapped verb when a script parses the output; use the passthrough for `cm` verbs that are not wrapped.
+`unity vcs uvcs <verb>` wraps reads that join `cm` data to the project (`locks` also shows which locks cover files you changed; `changesets --limit 50`; `review list/comments/reply/resolve`). `unity uvcs <args>` forwards verbatim to `cm` and needs the `plastic` plugin: without it the CLI says so and names `unity plugin install plastic` (shelves, partial checkout, taking or releasing a lock). Prefer the wrapped verb when a script parses the output; use the passthrough for `cm` verbs that are not wrapped.
 
 ```bash
 unity vcs uvcs locks --format json
@@ -165,4 +165,4 @@ unity uvcs lock list
 unity vcs uvcs review reply --review 42 --comment 7 --body "Fixed in cs:118"
 ```
 
-`review reply` needs `--review` and `--comment`; `review resolve` also needs `--changeset`. If `cm` is missing, follow the install hint the command prints (`unity plugin install uvcs`; the skill text also mentions `plastic`: confirm the id with `unity plugin list`).
+`review reply` needs `--review` and `--comment`; `review resolve` also needs `--changeset`. If `cm` is missing, follow the install hint the command prints (`unity plugin install plastic` on CLI 1.1.0; `unity plugins` lists the ids).

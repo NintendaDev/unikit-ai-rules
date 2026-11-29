@@ -1,7 +1,7 @@
 # Unity CLI — Licenses
 > See also: [../unity-cli.md](../unity-cli.md) · [unity-cli-auth-cloud.md](unity-cli-auth-cloud.md) · [unity-cli-build-ci.md](unity-cli-build-ci.md) · [unity-cli-install-diagnostics.md](unity-cli-install-diagnostics.md)
 
-Written against Unity CLI 1.0.0-beta.14; the CLI's own `--help` outranks this page.
+Written against Unity CLI 1.1.0; the CLI's own `--help` outranks this page.
 
 ---
 
@@ -9,7 +9,7 @@ Written against Unity CLI 1.0.0-beta.14; the CLI's own `--help` outranks this pa
 
 | Goal | Command |
 |---|---|
-| What is active on this machine | `unity license list` (same as bare `unity license`) |
+| What is active on this machine | `unity licenses` (bare `unity license` lists too; since CLI 1.0.0-beta.15 a listing takes no `list` word) |
 | One-glance health check, scriptable | `unity license status --format json` (exit `4` when none is active) |
 | Signed-in user's subscription seat | `unity license activate` |
 | Free Unity Personal | `unity license activate --personal --accept-eula` |
@@ -17,7 +17,7 @@ Written against Unity CLI 1.0.0-beta.14; the CLI's own `--help` outranks this pa
 | Seat from a floating server | `unity license server status`, then `unity license activate --floating` |
 | Air-gapped: request, then import | `unity license activate --generate-request ./unity.alf`, later `--file ./Unity_lic.ulf` |
 | Give the seat back | `unity license return --yes` |
-| Configured floating server(s) | `unity license server list` |
+| Configured floating server(s) | `unity license servers` |
 | Can this machine finish a build (CI preflight) | `unity doctor --ci` (exit `6` no licence / `7` retry) |
 
 `activate` takes **exactly one** mode flag; combining them is a usage error (exit `2`).
@@ -41,14 +41,14 @@ Service accounts cover Unity *services*, not the Editor licence: the default mod
 ## Check what is active
 
 ```bash
-unity license list --format json        # product, type (Floating | Assigned | ULF), organization, expiry
+unity licenses --format json        # product, type (Floating | Assigned | ULF), organization, expiry
 unity license status --format json      # success:false + LICENSE_NOT_ACTIVE (exit 4) when nothing is active
 ```
 
 **Verify:** exit `0` and an active licence in `data`. `status` also returns `floatingServer` and `machineId` (always in JSON): compare them with a lease record when a floating seat looks stuck. For a service-account session it reports `Signed in: yes (service account)`.
 
 **Pitfalls**
-- The first `license` command downloads the Unity Licensing Client (about 110 MB) into the CLI data folder of the current user; if the client is unavailable `list` fails non-zero rather than printing an empty list. The client is the managed plugin `licensingClient` (`unity plugin list`).
+- The first `license` command downloads the Unity Licensing Client (about 110 MB) into the CLI data folder of the current user; if the client is unavailable the listing fails non-zero rather than printing an empty list. The client is the managed plugin `licensingClient` (`unity plugins`).
 - `status` exits `4` before any activation. That is expected on a fresh image, not an error to chase.
 
 ## CI: activate a licence, run the job, return it
@@ -72,7 +72,7 @@ unity license return --yes --non-interactive                                    
 ## Floating (network) licences
 
 ```bash
-unity license server list               # configured server (from the licensingServiceBaseUrl machine setting; no client download)
+unity license servers                  # configured server (from the licensingServiceBaseUrl machine setting; no client download)
 unity license server status             # reachability + free seats; exit 4 LICENSE_SERVER_NOT_CONFIGURED, exit 6 LICENSE_SERVER_UNREACHABLE
 unity license activate --floating
 ```

@@ -2,7 +2,7 @@
 
 > See also: [unity-cli-licenses.md](unity-cli-licenses.md), [unity-cli-tests.md](unity-cli-tests.md), [unity-cli-scenes.md](unity-cli-scenes.md), [unity-cli-editor-session.md](unity-cli-editor-session.md)
 
-Written against Unity CLI 1.0.0-beta.14; the CLI's own `--help` outranks this page.
+Written against Unity CLI 1.1.0; the CLI's own `--help` outranks this page.
 
 ---
 
@@ -10,9 +10,9 @@ Written against Unity CLI 1.0.0-beta.14; the CLI's own `--help` outranks this pa
 
 | Goal | Command |
 |---|---|
-| Build a player with Unity's built-in build (desktop target) | `unity build <project> --target StandaloneWindows64 --output-path Build/Game.exe` |
-| Build with your own C# method | `unity build <project> --target <t> --execute-method Builder.PerformBuild --output-path <p>` |
-| Build with a Unity 6+ Build Profile (also Quest, Android XR) | `unity build <project> --profile "<name>" --output-path <p>` |
+| Build a player with Unity's built-in build (desktop target) | `unity build <project> --target StandaloneWindows64 --output Build/Game.exe` |
+| Build with your own C# method | `unity build <project> --target <t> --execute-method Builder.PerformBuild --output <p>` |
+| Build with a Unity 6+ Build Profile (also Quest, Android XR) | `unity build <project> --profile "<name>" --output <p>` |
 | List valid targets / profiles; create a profile | `unity build <project> --list-targets` / `--list-profiles` / `--create-profile <target>` |
 | Launch the last recorded build | `unity build run <project>` (`--path <output>` for another one) |
 | Any other headless batch work | `unity run <project> -- -executeMethod Class.Method` |
@@ -38,11 +38,11 @@ Written against Unity CLI 1.0.0-beta.14; the CLI's own `--help` outranks this pa
 
 ## Case: headless player build
 
-**Pick exactly one strategy:** a Build Profile (`--profile`, Unity 6+), a built-in desktop build (`--target` + required `--output-path`), or `--execute-method` (your method builds and must honor `-buildOutput`). Non-desktop targets need `--profile` or `--execute-method`; a `--target` outside the classic list fails with `BUILD_INVALID_TARGET` and points at `--profile`.
+**Pick exactly one strategy:** a Build Profile (`--profile`, Unity 6+), a built-in desktop build (`--target` + required `--output`), or `--execute-method` (your method builds and must honor `-buildOutput`). Non-desktop targets need `--profile` or `--execute-method`; a `--target` outside the classic list fails with `BUILD_INVALID_TARGET` and points at `--profile`.
 
 ```bash
 unity build <project> --list-targets --format json            # zero-code vs needs --execute-method/--profile
-unity build <project> --target StandaloneLinux64 --output-path Build/Game.x86_64 \
+unity build <project> --target StandaloneLinux64 --output Build/Game.x86_64 \
   --allow-install --timeout 3600 --format json > build-result.json
 echo "exit=$?"
 ```
@@ -88,23 +88,23 @@ unity run <project> --command greet --format json -- --name Ada
 
 ## Case: build from a live Editor (Pipeline)
 
-**When:** an Editor is open on the project; the build must not need a second Editor. Names below come from com.unity.pipeline 0.9.1-exp.1; confirm them with `unity command --query build --format json`.
+**When:** an Editor is open on the project; the build must not need a second Editor. Names below come from com.unity.pipeline 1.0.1; confirm them with `unity command --query build --format json`.
 
 ```bash
 unity command editor save_all                        # unsaved scenes first (bridge check scene-2)
 unity command build get_settings
-unity command build run --target StandaloneWindows64 --outputPath Builds/Win/Game.exe --dry_run true
-unity command build run --target StandaloneWindows64 --outputPath Builds/Win/Game.exe --confirm true
+unity command build run --target StandaloneWindows64 --output-path Builds/Win/Game.exe --dry-run true
+unity command build run --target StandaloneWindows64 --output-path Builds/Win/Game.exe --confirm true
 unity command build status                           # repeat until status is "completed"
 ```
 
 **Verify:** `build status` reports `result: Succeeded`, `totalErrors: 0`, the `outputPath`, and `files`. `queued`/`building` carry `elapsedMs`; `idle` means no build has run. The last report is kept until the next build.
 
 **Pitfalls:**
-- `build run` without `confirm=true` is refused; `dry_run=true` validates target, path, scenes and queues nothing. One build at a time (`busy` otherwise). It returns at once; the status file survives the domain reload a build can cause, and `build status` answers while the build holds the main thread.
+- `build run` without `confirm=true` is refused; `dry-run=true` validates target, path, scenes and queues nothing. One build at a time (`busy` otherwise). It returns at once; the status file survives the domain reload a build can cause, and `build status` answers while the build holds the main thread.
 - `build.target switch --target <t> --confirm true` is destructive and long (full reimport and domain reload): poll `build.target switch_status`. `build.target list` shows which targets have build support installed.
-- `build set_settings` (needs `confirm` or `dry_run`) does not manage scenes: use `scene add_to_build` / `scene remove_from_build` ([unity-cli-scenes.md](unity-cli-scenes.md)).
-- Build Profiles are Unity 6 only (`feature_unavailable` before). `build run --profileName` does not yet use the profile's own scene list (known limitation): pass `--scenes` explicitly.
+- `build set_settings` (needs `confirm` or `dry-run`) does not manage scenes: use `scene add_to_build` / `scene remove_from_build` ([unity-cli-scenes.md](unity-cli-scenes.md)).
+- Build Profiles are Unity 6 only (`feature_unavailable` before). `build run --profile-name` does not yet use the profile's own scene list (known limitation): pass `--scenes` explicitly.
 - `build run`, `build.target switch` and every `package` command are rejected inside `job batch`.
 
 ## Case: CI pipeline (license, preflight, test, build, return)
@@ -119,7 +119,7 @@ unity doctor --ci --non-interactive --format json || exit $?        # 6 definiti
 unity license activate --serial "$UNITY_LICENSE_SERIAL" --non-interactive --format json || exit $?
 trap 'unity license return --yes --non-interactive' EXIT
 unity test <project> --mode EditMode --report-format junit --output reports/editmode.xml --allow-install || exit $?
-unity build <project> --target StandaloneLinux64 --output-path Build/Game.x86_64 --allow-install --format github
+unity build <project> --target StandaloneLinux64 --output Build/Game.x86_64 --allow-install --format github
 ```
 
 A service account cannot activate a license; activation modes (`--serial`, `--floating`, offline) are in [unity-cli-licenses.md](unity-cli-licenses.md). Export `UNITY_SERVICE_ACCOUNT_ID`/`_SECRET` only when the job also calls cloud commands.

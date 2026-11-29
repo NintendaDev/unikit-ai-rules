@@ -2,7 +2,7 @@
 
 > See also: [unity-cli.md](../unity-cli.md) · [unity-cli-editor-session.md](unity-cli-editor-session.md) · [unity-cli-scripts-compile-eval.md](unity-cli-scripts-compile-eval.md) · [unity-cli-gameobjects-components.md](unity-cli-gameobjects-components.md) · [unity-cli-build-ci.md](unity-cli-build-ci.md)
 
-Written against Unity CLI 1.0.0-beta.14 and com.unity.pipeline 0.9.1-exp.1; the live catalog (`unity command --query <term> --format json`) outranks this page.
+Written against Unity CLI 1.1.0 and com.unity.pipeline 1.0.1; the live catalog (`unity command --query <term> --format json`) outranks this page.
 
 ---
 
@@ -13,13 +13,13 @@ Run as `unity command <group> <verb> --<param> <value>` against a ready Editor; 
 | Goal | Command |
 |---|---|
 | Read an area | `settings.<area> get` (`audio`, `graphics`, `input`, `physics`, `player`, `quality`, `runtime_pipeline`, `tags_layers`, `time`) |
-| Preview a change | `settings.<area> set --settings '{...}' --dry_run true` |
+| Preview a change | `settings.<area> set --settings '{...}' --dry-run true` |
 | Apply a change | `settings.<area> set --settings '{...}' --confirm true`, then `settings.<area> get` |
 | Add / remove tags, name layers | `settings.tags_layers set --settings '{"addTags":["Enemy"],"setLayers":[{"index":8,"name":"Ball"}]}'` |
 | Set the default render pipeline asset | `settings.graphics set --settings '{"renderPipelineAsset":{"path":"Assets/Settings/URP.asset"}}'` |
 | List installed packages | `package list` (`--scope installed\|available\|all`) |
 | Find a package in the registry | `package search --query com.unity.2d.feature` |
-| Add a package | `package add --identifier com.unity.foo@1.2.3 --confirm true`, poll `package status` |
+| Add a package | `package add --name com.unity.foo@1.2.3 --confirm true`, poll `package status` |
 | Remove a package | `package remove --name com.unity.foo --confirm true`, poll `package status` |
 | Re-resolve the manifest | `package resolve`, then `package status` |
 | Result of the last add / remove / resolve | `package status` (`idle`, `in_progress`, `completed`, `failed`) |
@@ -47,12 +47,12 @@ Fields of each `settings` object (omitted fields stay unchanged; the group is re
 
 ```bash
 unity command settings.time get --format json
-unity command settings.time set --settings '{"fixedDeltaTime":0.02}' --dry_run true
+unity command settings.time set --settings '{"fixedDeltaTime":0.02}' --dry-run true
 unity command settings.time set --settings '{"fixedDeltaTime":0.02}' --confirm true
 unity command settings.time get --format json
 ```
 
-- `dry_run` validates and describes the change and writes nothing; it wins even when `confirm` is also true. Without `confirm` the call is refused, not skipped.
+- `dry-run` validates and describes the change and writes nothing; it wins even when `confirm` is also true. Without `confirm` the call is refused, not skipped.
 - **Verify (bridge check `settings-1`):** a misspelled key answers success with nothing applied. After every write run `get` and compare the field you changed with the value you sent. The `set` reply already re-reads the group; still check the changed field by name.
 - Settings writes are outside Unity's Undo and cannot run in a transactional `job batch`; run them standalone. Note the old value from the first `get` before writing.
 - `player set` of `scriptingBackend` or `apiCompatibilityLevel` triggers a domain reload (`requiresDomainReload`) and reads/writes the active build target. After it, wait for the Editor with `unity status --until-ready` and read `script recompile_status` (`failed`, `errors`; bridge check `compile-2`).
@@ -64,7 +64,7 @@ unity command settings.time get --format json
 
 ```bash
 unity command settings.tags_layers get --format json
-unity command settings.tags_layers set --settings '{"addTags":["Enemy","Pickup"],"setLayers":[{"index":8,"name":"Ball"},{"index":9,"name":"Bricks"}]}' --dry_run true
+unity command settings.tags_layers set --settings '{"addTags":["Enemy","Pickup"],"setLayers":[{"index":8,"name":"Ball"},{"index":9,"name":"Bricks"}]}' --dry-run true
 unity command settings.tags_layers set --settings '{"addTags":["Enemy","Pickup"],"setLayers":[{"index":8,"name":"Ball"},{"index":9,"name":"Bricks"}]}' --confirm true
 unity command settings.tags_layers get --format json
 ```
@@ -75,7 +75,7 @@ unity command settings.tags_layers get --format json
 
 ## Render pipeline and quality
 
-- `graphics set` writes only the default render pipeline asset. `{"renderPipelineAsset":{}}` selects the built-in pipeline, which turns URP materials pink; the asset must already exist (locate it with `asset find --name URP --search_in Settings`; [unity-cli-assets-import.md](unity-cli-assets-import.md)).
+- `graphics set` writes only the default render pipeline asset. `{"renderPipelineAsset":{}}` selects the built-in pipeline, which turns URP materials pink; the asset must already exist (locate it with `asset find --name URP --search-in Settings`; [unity-cli-assets-import.md](unity-cli-assets-import.md)).
 - **Verify:** `settings.graphics get` shows the asset you set, and a screenshot shows no pink ([unity-cli-playmode-runtime.md](unity-cli-playmode-runtime.md)).
 
 ## Pipeline runtime settings (security)
@@ -94,13 +94,13 @@ unity command settings.tags_layers get --format json
 ```bash
 unity command package list --format json
 unity command package search --query com.unity.cinemachine --format json --timeout 120
-unity command package add --identifier com.unity.cinemachine@<version> --dry_run true
-unity command package add --identifier com.unity.cinemachine@<version> --confirm true
+unity command package add --name com.unity.cinemachine@<version> --dry-run true
+unity command package add --name com.unity.cinemachine@<version> --confirm true
 unity command package status --format json
 unity command package list --format json
 ```
 
-- `identifier` is `name@version`, a git URL, or `file:../Path`; take `<version>` from the `package search` reply. The documented parameter takes one identifier per call, so add several packages with several calls, one after another (a second call while one runs answers `busy`). A name without a version resolves the latest compatible release; pin a version only when a minimum is required. Upgrading is `add` with the newer `@version`.
+- `name` (package 1.0.1; older pages call it `identifier`) is `name@version`, a git URL, or `file:../Path`; take `<version>` from the `package search` reply. The parameter takes one package per call, so add several packages with several calls, one after another (a second call while one runs answers `busy`). A name without a version resolves the latest compatible release; pin a version only when a minimum is required. Upgrading is `add` with the newer `@version`.
 - `add` and `remove` are async: the reply is `in_progress`; poll `package status` until `completed` or `failed` (it reads a status file that survives the domain reload). `--wait true` blocks until done (up to 300 s) and needs `--timeout 300` on the CLI, because the default 30 s ends the call first; prefer polling.
 - A successful add or remove triggers a recompile and domain reload. Poll `script recompile_status` (`failed`, `errors`) and wait with `unity status --until-ready` before the next Editor command ([unity-cli-editor-session.md](unity-cli-editor-session.md)). Stop Play Mode first (precaution: a reload follows).
 - **A lost reply is not a failed install** (bridge check `transport-1`): the reload can drop a synchronous reply. Read `package status` and `package list` before retrying.
@@ -162,9 +162,9 @@ echo $?
 ## Pitfalls
 
 - A reply of success is not evidence: `get` after every settings write, `package list` after every package change.
-- `confirm` forgotten means refused, not skipped; `dry_run` plus `confirm` means a preview only.
+- `confirm` forgotten means refused, not skipped; `dry-run` plus `confirm` means a preview only.
 - Settings and package writes are not undoable and not batchable; record the old values first.
-- Passing several ids to one `package add`: the documented `identifier` takes one; read the schema first.
-- Using the default 30 s CLI timeout for registry queries or `--wait true`.
+- Passing several ids to one `package add`: its `name` takes one; read the schema first.
+- Leaving the CLI timeout at its default (set per command, `unity command --help`) for registry queries or `--wait true`: pass `--timeout`.
 - Treating a dropped connection after a package change as a failed install (bridge check `transport-1`).
 - Commands named from an older page (`package_add`, `get_runtime_pipeline_settings`): names differ between Pipeline versions; read the live catalog.

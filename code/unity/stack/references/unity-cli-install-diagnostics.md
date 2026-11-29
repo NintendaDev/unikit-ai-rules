@@ -1,7 +1,7 @@
 # Unity CLI — Install, update and diagnostics
 > See also: [../unity-cli.md](../unity-cli.md) · [unity-cli-editor-session.md](unity-cli-editor-session.md) · [unity-cli-build-ci.md](unity-cli-build-ci.md) · [unity-cli-auth-cloud.md](unity-cli-auth-cloud.md)
 
-Written against Unity CLI 1.0.0-beta.14; the CLI's own `--help` outranks this page.
+Written against Unity CLI 1.1.0; the CLI's own `--help` outranks this page.
 
 ---
 
@@ -14,7 +14,7 @@ Written against Unity CLI 1.0.0-beta.14; the CLI's own `--help` outranks this pa
 | Install the CLI, Windows (PowerShell) | `irm https://unity.com/install.ps1 \| iex` or `winget install Unity.CLI` |
 | Is a newer CLI out (read-only) | `unity self-update --check --format json` |
 | Update the CLI | `unity self-update --yes` (alias `unity upgrade`) |
-| Pin / install an exact CLI version | `unity self-update --target 1.0.0-beta.14 --yes` (`v1.0.0`, `latest` also accepted) |
+| Pin / install an exact CLI version | `unity self-update --target 1.1.0 --yes` (`v1.0.0`, `latest` also accepted) |
 | Preview or undo an update | `unity self-update --dry-run` / `unity self-update --rollback` |
 | Why does the CLI not update | `unity diagnose update` |
 | Release notes of a version | `unity changelog --target latest` |
@@ -24,7 +24,7 @@ Written against Unity CLI 1.0.0-beta.14; the CLI's own `--help` outranks this pa
 | The running Editor's console | `unity logs --console --level error --project-path "<project>"` |
 | Proxy trouble | `unity diagnose proxy`, then retry with `--proxy-disable` |
 | Version-matched Unity docs | `unity docs toc`, `unity docs --url <Class.member>`, `unity docs <topic> --content` |
-| Read or set a persisted CLI setting | `unity config list` / `get <key>` / `set <key> <value>` / `unset <key>` |
+| Read or set a persisted CLI setting | `unity config` (lists them) / `get <key>` / `set <key> <value>` / `unset <key>` |
 | Switch account + org + project + editor + install path at once | `unity context save <name>` / `use <name>` |
 | Fast repeated calls from an agent | `unity shell --protocol ndjson` |
 | File a bug with Unity (asks the user first) | `unity bug --area <area> ...` |
@@ -60,9 +60,9 @@ unity doctor --format json            # install dir on PATH, shadowing binaries,
 
 ```bash
 unity self-update --check --format json                  # read-only; a beta install follows betas
-unity self-update --check --channel stable --format json # moving off a beta once GA ships
+unity self-update --check --channel stable --format json # move a beta install to the stable channel
 unity changelog --target latest                          # read the notes before updating
-unity self-update --target 1.0.0-beta.14 --yes           # pin (also: --target latest, --channel beta|stable)
+unity self-update --target 1.1.0 --yes                  # pin (also: --target latest, --channel beta|stable)
 unity self-update --rollback                             # restore the binary installed before the last update
 ```
 
@@ -127,7 +127,7 @@ unity config resolve build.target "<project>"       # value + source: env | proj
 | Need | Use |
 |---|---|
 | No pager in output of `unity command`, `releases`, `editors`, `changelog`, `logs` | `--no-pager` or `UNITY_NO_PAGER` (any value, even `0`, disables). Human output only; redirected stdout and machine formats never page. Custom pager: `UNITY_PAGER` / `PAGER`. |
-| `unity projects list` waiting for a keypress on a terminal | `--no-pager`, `--all`, `--format json`, or redirect stdout; `--format tsv` on a TTY still pages |
+| `unity projects` (the listing) waiting for a keypress on a terminal | `--no-pager`, `--all`, `--format json`, or redirect stdout; `--format tsv` on a TTY still pages |
 | No banner / colour | `--no-banner` (`UNITY_NO_BANNER`), `--color never` or `--no-color`, `NO_COLOR` |
 | TSV without header row | `--no-header`; select TSV columns by header name, not position |
 | Stop agent-plugin install hints | `UNITY_NO_AGENT_HINTS` |
@@ -164,7 +164,7 @@ unity bug --title "Editor never reaches ready after open" --description "unity s
 ## Small extras
 
 ```bash
-unity completion bash                      # also zsh, fish, powershell: prints the script, you install it
+unity completion bash                      # also zsh, fish, powershell: prints the script, you install it (--format json wraps it in data.script, CLI 1.0.1)
 unity language --set en                    # alias: unity lang; --set takes ja, ja-JP, ja_JP, ...
 printf '{"id":"1","argv":["editors","--installed"]}\n{"type":"shutdown"}\n' | unity shell --protocol ndjson   # bash quoting
 ```

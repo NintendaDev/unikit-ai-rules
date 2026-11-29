@@ -2,7 +2,7 @@
 
 > See also: [unity-cli-gameobjects-components.md](unity-cli-gameobjects-components.md), [unity-cli-prefabs.md](unity-cli-prefabs.md), [unity-cli-editor-session.md](unity-cli-editor-session.md), [unity-cli-tests.md](unity-cli-tests.md); base rule: [../unity-cli.md](../unity-cli.md).
 
-Written against Unity CLI 1.0.0-beta.14 and com.unity.pipeline 0.9.1-exp.1; the live catalog (`unity command --query <term> --format json`) outranks this page.
+Written against Unity CLI 1.1.0 and com.unity.pipeline 1.0.1; the live catalog (`unity command --query <term> --format json`) outranks this page.
 
 ---
 
@@ -53,7 +53,7 @@ unity command scene list_open --project-path "<project>"
 ```
 `template empty` (default) is a blank scene; `template default` seeds a Main Camera and a Directional Light like the built-in 3D template, which a UI-only or 2D scene does not want. Without `--additive true` the new scene replaces the open ones: apply the save rule above first. A UI scene is an empty scene plus a Canvas and exactly one EventSystem, built with the file for objects.
 
-**Verify:** `scene list_open` lists it; `asset find --name Menu --search_in Scenes` returns its path and GUID.
+**Verify:** `scene list_open` lists it; `asset find --name Menu --search-in Scenes` returns its path and GUID.
 
 **Pitfalls:** a bare path resolves under the authoring root (`authoring get_root`); a path that starts with `Assets/` or `Packages/` (any casing) is taken as a project path. The call saves at once and, unless `additive`, replaces the open scenes.
 
@@ -66,7 +66,7 @@ unity command scene list_open --project-path "<project>"
 unity command scene open --path Scenes/Ui --additive true --project-path "<project>"
 unity command scene set_active --path Scenes/Gameplay --project-path "<project>"
 ```
-New objects (`gameobject create`, `prefab instantiate` without `scene_path`) land in the **active** scene. `prefab instantiate --scene_path` picks another loaded scene; `scene save --path` saves one scene.
+New objects (`gameobject create`, `prefab instantiate` without `scene-path`) land in the **active** scene. `prefab instantiate --scene-path` picks another loaded scene; `scene save --path` saves one scene.
 
 **Verify:** `scene list_open` shows both scenes loaded and the intended one active; a `gameobject create` reply carries a `hierarchyPath` you can find again.
 
@@ -85,9 +85,9 @@ New objects (`gameobject create`, `prefab instantiate` without `scene_path`) lan
 unity command scene get_hierarchy --path Scenes/Ui --project-path "<project>"      # one small scene
 unity command gameobject find --name Title --project-path "<project>"              # narrow read
 ```
-- Read narrowly: `gameobject find --name <n>`, `--tag`, `--type`, `--hierarchy_path`, or the counts in `scene list_open`; keep whole-scene reads for small scenes or a single additive scene (`--path`).
+- Read narrowly: `gameobject find --name <n>`, `--tag`, `--type`, `--hierarchy-path`, or the counts in `scene list_open`; keep whole-scene reads for small scenes or a single additive scene (`--path`).
 - The nesting depth must stay below 63 before a whole-scene read: an answer that only calls the response format invalid is the depth, not the connection, and a chain several hundred deep hangs the command lane (bridge `scene-1`).
-- Hierarchy paths start with `/` (`/Canvas/Panel/Title`). Take paths and ids from the reply; do not compose them from memory.
+- Hierarchy paths start with `/` (`/Canvas/Panel/Title`); in Git Bash pass one without the leading slash (`Canvas/Panel/Title`) or with two, because a single leading slash is rewritten into a file path before the CLI sees it. Take paths and ids from the reply; do not compose them from memory.
 - **Verify** a narrow read by comparing the returned identities with the count and names you expect.
 
 ## Case: the Build Settings scene list
@@ -98,7 +98,7 @@ unity command gameobject find --name Title --project-path "<project>"           
 unity command scene add_to_build --path Scenes/Level1 --project-path "<project>"
 unity command build get_settings --project-path "<project>"
 ```
-`add_to_build` and `remove_from_build` are idempotent and take effect on the global list; they are not undoable and a transactional `job batch` rejects them. **Verify** by reading `scenes[]` from `build get_settings`: order, `enabled` and the path you meant. A Unity 6 Build Profile can carry its own scene list (`build set_profile --overrideGlobalScenes`): see [unity-cli-build-ci.md](unity-cli-build-ci.md). `build get_settings` does not manage scenes and `build set_settings` does not either.
+`add_to_build` and `remove_from_build` are idempotent and take effect on the global list; they are not undoable and a transactional `job batch` rejects them. **Verify** by reading `scenes[]` from `build get_settings`: order, `enabled` and the path you meant. A Unity 6 Build Profile can carry its own scene list (`build set_profile --override-global-scenes`): see [unity-cli-build-ci.md](unity-cli-build-ci.md). `build get_settings` does not manage scenes and `build set_settings` does not either.
 
 ## Case: Play Mode, Undo and tests
 
@@ -106,7 +106,8 @@ unity command build get_settings --project-path "<project>"
 
 - Mutating scene commands (`create`, `open`, `save`, `save_all`, `set_active`, `add_to_build`, `remove_from_build`) are refused in Play Mode with a recoverable error before any state is touched; `list_open` and `get_hierarchy` are safe. Stop Play Mode before authoring.
 - `scene open` and `scene create` clear the Editor's Undo stack, so they are always rejected inside `job batch`, even non-transactional ([unity-cli-editor-session.md](unity-cli-editor-session.md)).
-- Before a test run, no open scene may have unsaved changes: an unsaved scene makes the run hold the command lane for its whole timeout and end as a success with no tests (bridge `scene-4`). What happens to such a scene is the user's answer, never your own save or discard (`Testing` rule, `## Running Tests`). Require a test count above zero ([unity-cli-tests.md](unity-cli-tests.md)).
+- Before a test run, no open scene may have unsaved changes: an unsaved scene makes the run open a modal save dialog (`Scene(s) Have Been Modified`) that holds every call until its timeout (exit 18), and when nobody answers it the run cancels itself and the unsaved changes are gone (bridge `scene-4`). What happens to such a scene is the user's answer, never your own save or discard (`Testing` rule, `## Running Tests`). Require a test count above zero ([unity-cli-tests.md](unity-cli-tests.md)).
+- A read of the open scenes that was queued behind a test run can describe the temporary, unnamed scene the Test Runner opens: read the scenes again once the run is over.
 - Object edits made by `gameobject`/`component` commands are Undo-able; a scene save is not.
 
 ## Pitfalls

@@ -1,7 +1,7 @@
 # Unity CLI — Projects, templates and new-project bootstrap
 > See also: [../unity-cli.md](../unity-cli.md) · [unity-cli-editors-modules.md](unity-cli-editors-modules.md) · [unity-cli-auth-cloud.md](unity-cli-auth-cloud.md) · [unity-cli-version-control.md](unity-cli-version-control.md) · [unity-cli-editor-session.md](unity-cli-editor-session.md)
 
-Written against Unity CLI 1.0.0-beta.14; the CLI's own `--help` outranks this page.
+Written against Unity CLI 1.1.0; the CLI's own `--help` outranks this page.
 
 ---
 
@@ -9,18 +9,18 @@ Written against Unity CLI 1.0.0-beta.14; the CLI's own `--help` outranks this pa
 
 | Goal | Command |
 |---|---|
-| Registered projects | `unity projects list --format json` (on a terminal without it, a pager waits for a key) |
+| Registered projects | `unity projects --format json` (on a terminal without it, a pager waits for a key) |
 | Details: Editor version, cloud link, diagnostics | `unity projects info "<project>" --format json` |
-| New project, scripted, never prompts, never cloud | `unity projects new "<name>" --path "<parent>" --editor-version lts --template com.unity.template.urp-blank` |
+| New project, scripted, never prompts, never cloud | `unity projects create "<name>" --no-cloud --output-dir "<parent>" --editor-version lts --template com.unity.template.urp-blank` (`projects new` was removed in CLI 1.0.0-beta.15) |
 | New project with cloud / VCS options | `unity projects create "<name>" ... --no-cloud` (see below) |
-| Clone a repo | `unity projects clone <url>` or `--vcs github --vcs-namespace <ns> --vcs-repo <repo> --path <dir>` |
+| Clone a repo | `unity projects clone <url>` or `--vcs github --vcs-namespace <ns> --vcs-repo <repo> --output-dir <dir>` (the exact folder, not a parent) |
 | Open and wait until commands work | `unity open "<project>" --until-ready --timeout 600 --format json` |
 | Close its Editor (**no save**) | `unity close "<project>"` (`--timeout`, `--force`) |
 | Move to another Editor version | `unity projects upgrade "<project>" --to <version> --yes` |
 | Make sure its Editor is installed | `unity projects require "<project>" --yes` |
 | Is the project sound (meta/guid/manifest)? | `unity projects verify "<project>" --strict` |
 | Free disk / size | `unity projects clean "<project>" --dry-run`, `unity projects size "<project>"` |
-| Template ids for an Editor | `unity templates list --editor <6000.x.y> --type core --brief --format json` |
+| Template ids for an Editor | `unity templates --editor-version <6000.x.y> --type core --brief --format json` |
 | Package assets | `unity assets inspect\|export\|import ...` |
 | Link a folder to Unity Cloud | `unity projects link cloud "<project>" --cloud-project <id-or-name>` |
 | Register / unregister (files kept), favourite | `unity projects add "<path>"` / `remove "<path>"` / `pin "<path>"` |
@@ -38,9 +38,9 @@ unity --version && unity license status --format json && unity auth status --for
 unity install lts --module android --module ios --yes --accept-eula
 unity editors --installed --format json                       # note the CONCRETE version, e.g. 6000.0.47f1
 # 3. Real template ids for that concrete version; pick by render pipeline
-unity templates list --editor 6000.0.47f1 --type core --brief --format json
-# 4. Create. Name is positional, --path is the PARENT folder. Fully specified, so nothing prompts.
-unity projects create "MyGame" --path "<parent-dir>" --editor-version lts \
+unity templates --editor-version 6000.0.47f1 --type core --brief --format json
+# 4. Create. Name is positional, --output-dir is the PARENT folder. Fully specified, so nothing prompts.
+unity projects create "MyGame" --output-dir "<parent-dir>" --editor-version lts \
   --template com.unity.template.urp-blank --no-cloud --non-interactive --format json
 # 5. Pipeline package: create already added it (see Verify). Only if the result says otherwise:
 unity pipeline install --project-path "<parent-dir>/MyGame"   # BEFORE the first open
@@ -54,7 +54,7 @@ unity open "<parent-dir>/MyGame" --until-ready --timeout 600 --format json
 - Step 6 exit `0` with `data.ready.outcome` `ready`. Wait by the project's full path, so an Editor open on a sibling checkout cannot end the wait.
 
 **Pitfalls**
-- `projects create` adds `com.unity.pipeline` right after scaffolding unless `--bare`; `projects new` does **not**. An unreachable registry only warns (exit `0`, `installed:false`, `PIPELINE_INSTALL_FAILED`); `pipeline install --project-path` retries. Pre-Unity-6 projects are skipped (`skipped: UNSUPPORTED_VERSION`).
+- `projects create` adds `com.unity.pipeline` with its default scaffolding unless `--bare` (the template alone). Its `--help` (CLI 1.1.0) names no `--no-skill`: `unity pipeline install` and `upgrade` install the CLI's `unity-pipeline` agent skill unless given `--no-skill`, and whether `create` installs it too is not documented, so check the agent's skills after creating a project from an agent. An unreachable registry only warns (exit `0`, `installed:false`, `PIPELINE_INSTALL_FAILED`); `pipeline install --project-path` retries. Pre-Unity-6 projects are skipped (`skipped: UNSUPPORTED_VERSION`).
 - Package installed while the Editor is already open: `unity status` reports `STATUS_PIPELINE_LOAD_PENDING` until the Editor window regains focus (or while it still imports). The CLI cannot trigger the refresh: ask the user to focus the Editor, then `unity status --until-ready`. Installing before the first open avoids it.
 - The project folder must be new or empty (hidden files and `.git` count): otherwise exit `6`, `Project path already exists`, nothing written.
 - Do not scaffold gameplay in batch mode (`unity run -- -executeMethod`) when an Editor can stay open: batch cannot see what it produced (a reference saved as null still reports success). Details: [unity-cli-editor-session.md](unity-cli-editor-session.md).
@@ -76,18 +76,18 @@ Pick by render pipeline, not 2D/3D alone. Ids as of Unity 6000.3 to 6000.7:
 - `templates` takes a concrete `6000.x.y` for `--editor`; `lts` / `latest` fail with an invalid-version error. Read the version from `editors --installed`.
 - `--brief` trims the JSON to name, displayName, type, version, status; the full payload can run to hundreds of KB.
 ```bash
-unity templates list --editor 6000.0.47f1 --type core --brief --format json       # ids, not display names
+unity templates --editor-version 6000.0.47f1 --type core --brief --format json       # ids, not display names
 unity templates info com.unity.template.universal-2d --editor 6000.0.47f1 --format json
 ```
 
-- Custom: `templates create "<project>" --name com.org.template.x --display-name "X"` registers it (`templates list --custom`); `templates pack "<project>" --output ./x.tgz --name ... --display-name ...` writes a standalone archive (`--output` is a file, not inside the project). `--template ./x.tgz` feeds either into `projects create`. `templates edit|delete` touch only user templates; `templates location` gets or sets the folder.
+- Custom: `templates create "<project>" --name com.org.template.x --display-name "X"` registers it (`templates --custom`); `templates pack "<project>" --output ./x.tgz --name ... --display-name ...` writes a standalone archive (`--output` is a file, not inside the project). `--template ./x.tgz` feeds either into `projects create`. `templates edit|delete` touch only user templates; `templates location` gets or sets the folder.
 
 ## Cloud link on create, and linking later
 
 `projects create` links to Unity Cloud **by default**, even when it cannot ask (CI, `--non-interactive`, machine formats). So signing in is a precondition: signed out it fails `NOT_SIGNED_IN` (exit `3`), a service account fails `CLOUD_PROJECT_REQUIRES_OAUTH` (exit `3`), before anything is scaffolded.
 
 - Scripts and CI: pass `--no-cloud` (or `UNITY_NO_CLOUD`, any value). `--cloud`, `--cloud-project <id-or-name>`, `--cloud-org`, `--coppa` answer the question the other way; `--no-cloud` beside them is refused.
-- `--non-interactive` on a TTY silences only the cloud question; also pass `--path`, `--editor-version`, `--template`, or use `projects new`.
+- Under `--non-interactive`, `UNITY_NON_INTERACTIVE` or CI, `projects create` asks nothing (since CLI 1.0.0-beta.15); pass `--output-dir`, `--editor-version`, `--template` and `--no-cloud` so the run does not depend on stored defaults.
 - A link that fails after the project exists leaves the project unlinked with a warning, exit `0`; explicit `--cloud` fails outright. Absence of `cloudLinked` in the JSON means no link was requested.
 - `--coppa not_compliant` is the default for a *new* cloud project; use `compliant` for a game aimed at children under 13. It cannot be combined with `--cloud-project` / `--no-cloud` (`COPPA_ARGS_CONFLICT`) and never changes an existing project.
 
@@ -104,7 +104,7 @@ unity close "<project>" && unity open "<project>"                              #
 `--vcs github|gitlab|uvcs|<host>` creates a remote and pushes; flags `--git-namespace`, `--git-repo`, `--git-visibility`, `--git-default-branch`, `--git-lfs`, `--no-initial-commit`, `--vcs-region` (UVCS). Add `--no-initial-commit` when packages or assets must exist before the first commit. UVCS needs a cloud project (`--vcs uvcs` with `UNITY_NO_CLOUD` set is refused); UVCS handles binaries without LFS. Pass the Git token on **stdin**, never as a literal:
 
 ```bash
-printf '%s' "$GIT_TOKEN" | unity projects create "MyGame" --path "<parent-dir>" --editor-version lts \
+printf '%s' "$GIT_TOKEN" | unity projects create "MyGame" --output-dir "<parent-dir>" --editor-version lts \
   --vcs github --git-namespace my-org --git-repo my-game --git-visibility private \
   --git-token-from-stdin --git-lfs --no-initial-commit          # bash; PowerShell: $env:GIT_TOKEN | unity projects create ...
 ```
@@ -129,7 +129,7 @@ unity 6000.0.47f1 "<project>"                                      # shorthand f
 - `--accept-upgrades` upgrades the project and lets Unity rewrite obsolete-API scripts with no backup prompt. Pass it only when the user chose it, after a VCS checkpoint. It never moves a project onto 6.7+ (`PROJECT_UPGRADE_REQUIRED`, exit `2`; use `projects upgrade`).
 - `--wait` returns the Editor's real exit code but is refused on Windows (exit `2`). `--timeout` needs `--until-ready` and `--until-ready` excludes `--wait`.
 - Never put `-projectPath`, `-useHub`, `-hubIPC` in `--args` (exit `6`).
-- **`unity close` exits the Editor without saving.** Unsaved scene edits are gone and the undo journal does not return them (bridge `Irreversible` section; same family as check `scene-2`). Save first, ask the user, then close; `--force` terminates the process.
+- **`unity close` exits the Editor without saving.** Unsaved scene edits are gone and the undo journal does not return them (bridge `Irreversible` section; same family as check `scene-2`). Save first, ask the user, then close; `--if-saved` refuses while the Editor has unsaved scenes (or cannot tell), `--force` terminates the process. A path that is not a Unity project exits 11 (`PROJECTS_CLOSE_NOT_A_PROJECT`, CLI 1.0.0), and a dialog that holds the Editor exits 18 (`PROJECTS_CLOSE_BLOCKED_BY_DIALOG`, CLI 1.1.0): close the dialog in the Editor first.
 
 ## Upgrade, verify, clean
 
@@ -150,8 +150,8 @@ unity projects clean "<project>" --dry-run                              # sizes 
 
 ```bash
 unity assets inspect ./Art.unitypackage --format json                         # offline: path, GUID, size, preview
-unity assets export Assets/Art --output ./Art.unitypackage --no-sign --project "<project>"
-unity assets import ./Art.unitypackage --project "<project>"
+unity assets export Assets/Art --output ./Art.unitypackage --no-sign --project-path "<project>"
+unity assets import ./Art.unitypackage --project-path "<project>"
 ```
 
 `export` and `import` start a batch-mode Editor: the project must not be open in another Editor, a matching Editor must be installed, CI spends a licence seat. Asset paths (inside `Assets/` or `Packages/`) are validated before the boot (`ASSET_PATH_NOT_FOUND`, `ASSET_PATH_OUTSIDE_PROJECT`); dependencies are included unless `--no-dependencies`. From Unity 6.6 export signs by default for an organization (`--cloud-org`, `UNITY_CLOUD_ORG`, stored default; service accounts must pass an id); `--no-sign` skips; unsigned output is deleted with `ASSETS_EXPORT_SIGNING_FAILED`. Import is checked locally first (`ASSET_PACKAGE_NOT_FOUND`, `ASSET_PACKAGE_EMPTY`). Do not close the user's Editor to make room.

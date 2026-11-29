@@ -1,7 +1,7 @@
 # Unity CLI — Baked data: lightmaps, NavMesh, occlusion culling
 > See also: [unity-cli-scenes.md](unity-cli-scenes.md), [unity-cli-playmode-runtime.md](unity-cli-playmode-runtime.md), [unity-cli-editor-session.md](unity-cli-editor-session.md), [unity-cli-version-control.md](unity-cli-version-control.md)
 
-Written against Unity CLI 1.0.0-beta.14 and com.unity.pipeline 0.9.1-exp.1; the live catalog (`unity command --query <term> --format json`) outranks this page.
+Written against Unity CLI 1.1.0 and com.unity.pipeline 1.0.1; the live catalog (`unity command --query <term> --format json`) outranks this page.
 
 ---
 
@@ -11,13 +11,13 @@ Three groups with the same shape: `lighting`, `navmesh`, `occlusion`. Every `bak
 
 | Goal | Command |
 |---|---|
-| Bake lightmaps of the open scene(s) | `lighting bake` (`confirm` recommended, `dry_run`) then poll `lighting bake_status` |
-| Bake the legacy NavMesh | `navmesh bake` (`confirm`, `dry_run`) then poll `navmesh bake_status` |
+| Bake lightmaps of the open scene(s) | `lighting bake` (`confirm` recommended, `dry-run`) then poll `lighting bake_status` |
+| Bake the legacy NavMesh | `navmesh bake` (`confirm`, `dry-run`) then poll `navmesh bake_status` |
 | Bake NavMeshSurface components (AI Navigation package) | `navmesh bake_surfaces` (described as a v1 stub, see Case 2) |
-| Bake occlusion culling | `occlusion bake` (`smallest_occluder`, `smallest_hole`, `backface_threshold` 1-100, `confirm`, `dry_run`) then poll `occlusion bake_status` |
+| Bake occlusion culling | `occlusion bake` (`smallest-occluder`, `smallest-hole`, `backface-threshold` 1-100, `confirm`, `dry-run`) then poll `occlusion bake_status` |
 | Stop a running bake | `lighting cancel_bake` / `navmesh cancel_bake` / `occlusion cancel_bake` |
-| Delete baked data | `lighting clear_bake` (`confirm`, `include_disk_cache`, `dry_run`) / `navmesh clear_bake` / `occlusion clear_bake` |
-| Read or tune bake settings | `lighting get_settings` / `lighting set_settings` (`settings` JSON, `dry_run`); `navmesh get_settings` / `navmesh set_settings` |
+| Delete baked data | `lighting clear_bake` (`confirm`, `include-disk-cache`, `dry-run`) / `navmesh clear_bake` / `occlusion clear_bake` |
+| Read or tune bake settings | `lighting get_settings` / `lighting set_settings` (`settings` JSON, `dry-run`); `navmesh get_settings` / `navmesh set_settings` |
 
 There is no `occlusion get_settings`: occlusion parameters are arguments of `occlusion bake`.
 
@@ -26,7 +26,7 @@ There is no `occlusion get_settings`: occlusion parameters are arguments of `occ
 1. **A bake bakes every open scene.** Close or unload scenes that must not be baked, and save the rest first: `editor save_all` ([unity-cli-scenes.md](unity-cli-scenes.md)). Baked data is stored next to the scene file, so an untitled or unsaved scene has nowhere to put it.
 2. **Edit Mode only.** Do not start a bake in Play Mode, and do not recompile or enter Play Mode while one runs; cancel first.
 3. **`status: completed` is not a quality verdict.** Confirm the output exists (Verify under each case) and read the console for errors ([unity-cli-playmode-runtime.md](unity-cli-playmode-runtime.md), console section; bridge check `console-1`).
-4. **Always preview, then run:** `--dry_run true` validates there is an open bakeable scene and echoes the settings that would be used, without baking.
+4. **Always preview, then run:** `--dry-run true` validates there is an open bakeable scene and echoes the settings that would be used, without baking.
 5. Baked output is large binary data; check the repository's LFS rules before committing it ([unity-cli-version-control.md](unity-cli-version-control.md)).
 6. A bake can keep the Editor busy for minutes: queue no other long command behind it ([unity-cli-editor-session.md](unity-cli-editor-session.md) for the command lane and timeouts).
 
@@ -51,7 +51,7 @@ for ($i = 0; $i -lt 180; $i++) {
 }
 ```
 
-Swap `lighting` for `navmesh` / `occlusion`. If the budget runs out, run `<group> cancel_bake` instead of looping longer. Before the first bake `bake_status` answers `{"status":"idle"}`; a loop that never sees `baking` or `completed` means the bake did not start (re-run with `--dry_run true` and read the reason).
+Swap `lighting` for `navmesh` / `occlusion`. If the budget runs out, run `<group> cancel_bake` instead of looping longer. Before the first bake `bake_status` answers `{"status":"idle"}`; a loop that never sees `baking` or `completed` means the bake did not start (re-run with `--dry-run true` and read the reason).
 
 ## Case 1 - lightmaps (`lighting`)
 
@@ -59,10 +59,10 @@ Swap `lighting` for `navmesh` / `occlusion`. If the budget runs out, run `<group
 
 ```bash
 unity command lighting get_settings --result-only          # copy the exact field names from here
-unity command lighting set_settings --dry_run true --settings '{"<field>": <value>}'
+unity command lighting set_settings --dry-run true --settings '{"<field>": <value>}'
 unity command lighting set_settings --settings '{"<field>": <value>}'
 unity command editor save_all
-unity command lighting bake --dry_run true
+unity command lighting bake --dry-run true
 unity command lighting bake --confirm true
 ```
 
@@ -95,11 +95,11 @@ unity command navmesh bake --confirm true             # then poll as above
 **When:** a large static 3D scene where culling cost matters.
 
 ```bash
-unity command occlusion bake --dry_run true --smallest_occluder 5 --smallest_hole 0.25 --backface_threshold 100
-unity command occlusion bake --smallest_occluder 5 --smallest_hole 0.25 --backface_threshold 100
+unity command occlusion bake --dry-run true --smallest-occluder 5 --smallest-hole 0.25 --backface-threshold 100
+unity command occlusion bake --smallest-occluder 5 --smallest-hole 0.25 --backface-threshold 100
 ```
 
-Omitted parameters keep Unity's current values. Smaller occluder/hole values make the data larger and the bake longer; `backface_threshold` runs 1-100 (lower trims more backfaces).
+Omitted parameters keep Unity's current values. Smaller occluder/hole values make the data larger and the bake longer; `backface-threshold` runs 1-100 (lower trims more backfaces).
 
 **Verify:** `completed`, then an occlusion data asset next to the scene in `git status`.
 
@@ -109,8 +109,8 @@ Omitted parameters keep Unity's current values. Smaller occluder/hole values mak
 
 ```bash
 unity command lighting cancel_bake                       # stops a running bake, keeps old data
-unity command lighting clear_bake --dry_run true         # preview
-unity command lighting clear_bake --confirm true [--include_disk_cache true]
+unity command lighting clear_bake --dry-run true         # preview
+unity command lighting clear_bake --confirm true [--include-disk-cache true]
 ```
 
-`clear_bake` without `confirm` is refused; with `confirm` it deletes baked data for the open scene(s) and cannot be undone. `--include_disk_cache` also wipes the GI disk cache, which makes the next bake start cold and slow. Recover cleared data only by re-baking or from version control.
+`clear_bake` without `confirm` is refused; with `confirm` it deletes baked data for the open scene(s) and cannot be undone. `--include-disk-cache` also wipes the GI disk cache, which makes the next bake start cold and slow. Recover cleared data only by re-baking or from version control.

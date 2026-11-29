@@ -1,7 +1,7 @@
 # Unity CLI — Play Mode, runtime commands, capture, console, dev Player
 > See also: [unity-cli-editor-session.md](unity-cli-editor-session.md), [unity-cli-scripts-compile-eval.md](unity-cli-scripts-compile-eval.md), [unity-cli-tests.md](unity-cli-tests.md), [unity-cli-build-ci.md](unity-cli-build-ci.md)
 
-Written against Unity CLI 1.0.0-beta.14 and com.unity.pipeline 0.9.1-exp.1; the live catalog (`unity command --query <term> --format json`) outranks this page.
+Written against Unity CLI 1.1.0 and com.unity.pipeline 1.0.1; the live catalog (`unity command --query <term> --format json`) outranks this page.
 
 ---
 
@@ -15,8 +15,8 @@ Entering Play Mode is setup, not proof. `playMode: "playing"` does not mean the 
 | Play state and loop liveness | `editor status` -> `playMode`, `frameCount`, `playerLoopTicking`, `runInBackground` |
 | Keep the loop running unfocused | `editor set_auto_tick`, `editor.playmode set_run_in_background` |
 | Prove frames advance | `job wait` on `UnityEngine.Time.frameCount` with `op: changed` |
-| Screenshot | `capture game_view`, `capture scene_view`, `capture screenshot` |
-| Capture the frame a state first holds | `job wait ... --on_met` with `capture` |
+| Screenshot | `capture game_view`, `capture scene_view`, `capture editor_window` |
+| Capture the frame a state first holds | `job wait ... --on-met` with `capture` |
 | Console | `console status`, `console get`, `console clear` (`console write` is Player-tagged) |
 | Read or tune a live value | `script eval` ([unity-cli-scripts-compile-eval.md](unity-cli-scripts-compile-eval.md)) |
 | Time scale | Editor: `script eval`; Player: `runtime set_time_scale` |
@@ -32,16 +32,16 @@ Entering Play Mode is setup, not proof. `playMode: "playing"` does not mean the 
 ```bash
 unity status --format json                     # which Editor, state "ready"?
 unity command editor status --result-only      # playMode must read stopped; if playing or paused, the session is the user's
-unity command editor set_auto_tick             # once per Editor session (enable=true, interval_ms=16, persist=true)
+unity command editor set_auto_tick             # once per Editor session (enabled=true, interval-ms=16, persist=true)
 unity command editor.playmode set_run_in_background
 unity command editor.playmode start
 unity status --until-ready --project-path <project> --format json
 unity command editor status --result-only      # playMode playing, playerLoopTicking true
 unity command job wait -- --condition '{"member":"UnityEngine.Time.frameCount","op":"changed"}' --timeout 10
-unity command capture game_view --source screen --width 960 --height 540 --max_resolution 640
+unity command capture game_view --source screen --width 960 --height 540 --max-resolution 640
 unity command console get --tail 50 --level error
 unity command editor.playmode stop
-unity command editor.playmode set_run_in_background --enable false
+unity command editor.playmode set_run_in_background --enabled false
 ```
 
 PowerShell 5.1: the `job wait` JSON becomes `'{\"member\":\"UnityEngine.Time.frameCount\",\"op\":\"changed\"}'` ([quoting rules](unity-cli-scripts-compile-eval.md#quoting-c-and-json-on-windows)). After `--`, `--timeout` is the wait's own budget in seconds; before it, it would be the CLI's request timeout.
@@ -55,8 +55,8 @@ PowerShell 5.1: the `job wait` JSON becomes `'{\"member\":\"UnityEngine.Time.fra
 **Pitfalls:**
 - `start` drops the Pipeline listener for several seconds (domain reload). `unity command <name>` retries a busy Editor within its `--timeout`; `unity status --until-ready` is the explicit wait. `EDITOR_NOT_READY` (exit 6) means it stayed unavailable.
 - Already playing or paused when you looked = the user's session: read it (`editor status`, capture, console), change nothing, stop nothing.
-- Undo the overrides you set: `set_run_in_background --enable false` after `stop`. The override survives until reverted, lives only in the Editor (never in a build) and is gone after an Editor restart.
-- Play Mode blocks mutating scene, GameObject and component commands (they fail with a recoverable error before touching state; reads are fine). Edit in Edit Mode, then play. Changes made through `script eval` during play are lost at `stop`. A Multiplayer Play Mode scenario is started with `editor.playmode start_scenario`, not `start` ([unity-cli-multi-editor-worktrees.md](unity-cli-multi-editor-worktrees.md)).
+- Undo the overrides you set: `set_run_in_background --enabled false` after `stop`. The override survives until reverted, lives only in the Editor (never in a build) and is gone after an Editor restart.
+- Play Mode blocks mutating scene, GameObject and component commands (they fail with a recoverable error before touching state; reads are fine). Edit in Edit Mode, then play. Changes made through `script eval` during play are lost at `stop`. A Multiplayer Play Mode scenario is started with `editor.playmode start_scenario`, not `start`; it is in the catalog only with `com.unity.multiplayer.playmode` ([unity-cli-multi-editor-worktrees.md](unity-cli-multi-editor-worktrees.md)).
 
 ## Case 2 - the game is frozen (frame 1)
 
@@ -66,7 +66,7 @@ PowerShell 5.1: the `job wait` JSON becomes `'{\"member\":\"UnityEngine.Time.fra
 | ticking false, run-in-background true | paused | `editor.playmode pause` toggles back; confirm the user did not pause on purpose |
 | ticking false, no auto-tick | Editor update throttled | `editor set_auto_tick` |
 | still false on Windows | locked desktop | tell the user; do not retry in a loop |
-| commands rejected `blocked_by_dialog` | modal dialog | [unity-cli-editor-session.md](unity-cli-editor-session.md) |
+| calls rejected `blocked_by_dialog`, or exit 18 after their timeout | modal dialog | [unity-cli-editor-session.md](unity-cli-editor-session.md) |
 
 Fallback only on a session YOU started: pause, then advance one frame per `script eval` call (an eval holds the player loop until it returns) and read the count in its own call:
 
@@ -82,26 +82,25 @@ A frame is not a fixed span of game time, and `Time.timeScale = 0` stops `Time.t
 ## Case 3 - capture
 
 ```bash
-unity command capture game_view --source screen --max_resolution 640        # inline base64, downscaled
-unity command capture game_view --source screen --save_path "<project>/Temp/shots/a.png"
-unity command capture screenshot --view game --output "<project>/Temp/shots/b.png"
+unity command capture game_view --source screen --max-resolution 640        # inline base64, downscaled
+unity command capture game_view --source screen --output-path "<project>/Temp/shots/a.png"
 unity command capture scene_view --width 1280 --height 720
 ```
 
-- `source=screen` is the composited Game view and includes Screen Space - Overlay UI in Play Mode; it needs a Game view window. `source=camera` renders one camera off-screen and NEVER shows overlay canvases (naming `--camera` implies it). Pass `--source` explicitly: the default is `screen` from Pipeline 0.8.0-exp.1 and was `camera` before.
-- With `save_path` the result is a path only; `--include_inline_image true` adds the image, and `max_resolution` only shapes the inline copy. Width and height are capped at 4096.
-- `capture screenshot` writes a PNG and returns its path; by default under `<project>/Temp/pipeline-screenshots/`, outside the AssetDatabase.
+- `source=screen` is the composited Game view and includes Screen Space - Overlay UI in Play Mode; it opens a Game view window when none is open. `source=camera` renders one camera off-screen and NEVER shows overlay canvases (naming `--camera` implies it). Pass `--source` explicitly: the default is `screen` from Pipeline 0.8.0-exp.1 and was `camera` before.
+- With `output-path` the result is a path only; `--include-inline-image true` adds the image, and `max-resolution` only shapes the inline copy (the file keeps the requested size). Width and height are capped at 4096.
+- `capture editor_window` captures one Editor window (`window`) the same way. Package 1.0.1 has no `capture screenshot`.
 
 **Verify:**
-- Where did the file land? `save_path` is documented as project-relative but has landed inside `Assets/` and been imported (bridge check `visual-1`). Prefer an absolute path in `<project>/Temp/` (whether an absolute `save_path` is honored is not documented: `ls` the result, and create the folder first if the call fails on the path), and delete any copy found under `Assets/` with `asset delete` ([unity-cli-assets-import.md](unity-cli-assets-import.md)).
+- Where did the file land? Package 1.0.1 documents `output-path` as absolute or relative to the project root, outside `Assets/` so no `.meta` is created; an earlier package's save path landed inside `Assets/` and was imported (bridge check `visual-1`). Prefer an absolute path in `<project>/Temp/`, `ls` the result (create the folder first if the call fails on the path), and delete any copy found under `Assets/` with `asset delete` ([unity-cli-assets-import.md](unity-cli-assets-import.md)).
 - A single-colour image is suspect: a `source=screen` capture on a locked Windows desktop came back solid cyan with no error. Check the frame count is rising before you believe it (a fade to black is legitimate). When unattended, use `--source camera`.
 - No baseline and no diff exist; judge the image yourself against the intended look.
 
 **Capture on a state, atomically** (short-lived screens): arm an async wait that screenshots in the frame the condition first holds, then keep working.
 
 ```bash
-unity command job wait -- --async true --timeout 300 --condition '{"member":"Game.Session.State","op":"equals","value":"Ended"}' --on_met '{"capture":{"view":"game","source":"screen","save_path":"<project>/Temp/shots/end.png"}}'
-unity command job wait_status -- --wait_id <waitId>      # repeat until state is not "pending"
+unity command job wait -- --async true --timeout 300 --condition '{"member":"Game.Session.State","op":"equals","value":"Ended"}' --on-met '{"capture":{"view":"game","source":"screen","output-path":"<project>/Temp/shots/end.png"}}'
+unity command job wait_status -- --wait-id <waitId>      # repeat until state is not "pending"
 ```
 
 A failed capture is reported as `onMetError` while `state` stays `met`: read it. `job wait` is rejected inside `job batch`, a sync wait blocks the command queue, async waits do not survive a domain reload, and `start` itself reloads the domain unless Enter Play Mode Options disable it. (The CLI's own `unity job wait <job-id>` is a different command: [unity-cli-editor-session.md](unity-cli-editor-session.md).)
@@ -111,13 +110,13 @@ A failed capture is reported as `onMetError` while `state` stays `met`: read it.
 ```bash
 unity command console status --result-only                      # counts, groundTruth, cursor; cheap, poll-safe
 unity command console get --tail 50 --level warn                # level is a minimum: log < warn < error
-unity command console get --since <cursor> --since_session <session>
+unity command console get --since <cursor> --since-session <session>
 unity command console clear
 ```
 
-- Take a cursor BEFORE the action (`console status` carries it), read the delta after, and always echo the `session` back as `since_session`: a cursor from another session returns the tail with `reset=true`.
+- Take a cursor BEFORE the action (`console status` carries it), read the delta after, and always echo the `session` back as `since-session`: a cursor from another session returns the tail with `reset=true`.
 - A clean read is not proof of a clean run. The buffer holds about two thousand entries, so a flood can push an error out: compare `counts.error` with `groundTruth.consoleErrors` and look at `dropped` (bridge check `console-1`). `groundTruth.consoleErrors` above `counts.error` is expected only for output from before the package loaded.
-- `console clear` keeps the cursor (the next `get` shows `dropped=true`) and does not remove sticky compile errors until the next compile. `groundTruth.compilationFailed` is a hint; the compile verdict comes from `unity recompile` (bridge `compile-2`).
+- `console clear` keeps the cursor (the next `get` shows `dropped=true`) and does not remove sticky compile errors until the next compile. `groundTruth.compilationFailed` is a hint; the compile verdict is the `failed` flag and the error list of the compile answer (`unity recompile`, bridge `compile-2`).
 
 ## Case 5 - drive and tune the running game
 
@@ -139,10 +138,10 @@ Commands tagged `runtime` target a running Player: they are listed everywhere, b
 
 | Command | Editor Play Mode | Dev Player runtime server |
 |---|---|---|
-| `script eval`, `script eval_file` | yes | yes |
+| `script eval` (inline or `--file`) | yes | yes |
 | `console get`, `console status`, `console clear` | yes | yes (no `groundTruth`) |
 | `runtime status`, `quit`, `set_target_frame_rate`, `set_time_scale`, `simulate_key`, `simulate_pointer`, `console write` | do not rely on it | yes |
-| `capture runtime_element` (UI Toolkit, Unity 6000.7+) | - | yes |
+| `capture runtime_element` (UI Toolkit, Unity 6000.7+; not in the catalog of package 1.0.1 on Unity 6000.3) | - | yes |
 | `capture game_view`, `scene_view`, `editor.*`, scene/object/asset commands | yes | not documented for a Player |
 | `script.methodreload reload` | yes | yes (Mono desktop dev build) |
 | `script.methodreload reload_player` | served by the Editor; needs a connected development Player (PlayerConnection, works on IL2CPP) | |
@@ -152,7 +151,7 @@ Commands tagged `runtime` target a running Player: they are listed everywhere, b
 ```bash
 unity command --runtime <player>.exe runtime status
 unity command --runtime-path "<build-folder>" script eval 'return UnityEngine.Time.timeScale;'
-unity command --runtime <player>.exe runtime set_target_frame_rate --frameRate 30
+unity command --runtime <player>.exe runtime set_target_frame_rate --frame-rate 30
 unity command --runtime <player>.exe console write --message "checkpoint" --level warning
 unity command --runtime <player>.exe runtime quit
 ```

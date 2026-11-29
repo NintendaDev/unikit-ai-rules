@@ -2,7 +2,7 @@
 
 > See also: [unity-cli-editor-session.md](unity-cli-editor-session.md), [unity-cli-scenes.md](unity-cli-scenes.md), [unity-cli-build-ci.md](unity-cli-build-ci.md), [unity-cli-scripts-compile-eval.md](unity-cli-scripts-compile-eval.md)
 
-Written against Unity CLI 1.0.0-beta.14 and com.unity.pipeline 0.9.1-exp.1; the live catalog (`unity command --query <term> --format json`) outranks this page.
+Written against Unity CLI 1.1.0 and com.unity.pipeline 1.0.1; the live catalog (`unity command --query <term> --format json`) outranks this page.
 
 ---
 
@@ -18,7 +18,7 @@ Written against Unity CLI 1.0.0-beta.14 and com.unity.pipeline 0.9.1-exp.1; the 
 | Split across CI jobs; retry flakes; coverage | `--shard N/M`; `--retries N`; `--coverage` |
 | Re-run on every file change (local only) | `unity watch test <project> --mode EditMode` |
 | Run in the Editor that is already open | `unity command test run --mode editor --filter '<name>' --timeout 300 --format json` |
-| Long live run, poll it | `unity command test run … --async_tests true`, then `unity command test status` |
+| Long live run, poll it | `unity command test run … --async-tests true`, then `unity command test status --detail failures` |
 | List tests without running | `unity command test list --mode editor --format json` |
 | Abort a live run | `unity command test cancel` |
 
@@ -29,7 +29,7 @@ Written against Unity CLI 1.0.0-beta.14 and com.unity.pipeline 0.9.1-exp.1; the 
 | Needs | the editor binary; no Pipeline package | an open Editor with the Pipeline package |
 | Editor | starts its own batch Editor; refuses a project already open in one (exit `6`) | reuses the open Editor (warm, current unsaved state) |
 | Output | report file (NUnit, JUnit) plus exit code | the command's JSON answer, no report file |
-| Extras | `--shard`, `--retries`, `--affected`, `--rerun-failed`, `--coverage` | `filter_type` (name, assembly, category), `include_explicit`, async polling |
+| Extras | `--shard`, `--retries`, `--affected`, `--rerun-failed`, `--coverage` | `filter-type` (TestName, Assembly, Category), `include-explicit`, async polling |
 | Blocked by | compile errors, license, crash | unsaved scene (bridge check `scene-4`), modal dialog, Play Mode, a busy command lane |
 
 Use headless when no Editor holds the project and for the final proof. Use live when an Editor is already open: never close the user's Editor to make room for `unity test`, and run live tests only after `unity command editor status` shows it is not playing (otherwise ask). Never run both on one project at the same time.
@@ -84,36 +84,38 @@ unity test <project> --coverage --coverage-output coverage
 
 ## Case: live Editor tests
 
-**When:** an Editor is already open on the project. Names are from com.unity.pipeline 0.9.1-exp.1; confirm them in the live catalog.
+**When:** an Editor is already open on the project. Names are from com.unity.pipeline 1.0.1; confirm them in the live catalog.
 
 ```bash
 unity command editor status --format json            # not playing, no blocking dialog
-unity command editor save_all                         # save every open scene first (scene-4)
-unity command scene list_open --format json           # nothing dirty left
+unity command scene list_open --format json           # an open scene with isDirty true: ask the user first (scene-4)
+unity command editor save_all                         # only when the user chose to save those scenes
 unity command test list --mode editor --format json
 unity command test run --mode editor --filter 'MyGame.Tests.Inventory' --timeout 300 --format json
 ```
 
-Parameters of `test run`: `mode` (`all`, `editor`, `playmode`; **the default is `all`**), `filter` (case-insensitive partial match), `filter_type` (`testName`, `assembly`, `category`), `include_explicit` (default `false`), `async_tests` (default `false`), `timeout` (seconds, default 600). Name `--mode editor` on purpose.
+Parameters of `test run` (package 1.0.1): `mode` (`editor`, `playmode`, `all`; **the default is `editor`**, and `playmode` and `all` need `--async-tests true`), `filter` (case-insensitive partial match), `filter-type` (`TestName`, `Assembly`, `Category`, case-insensitive; default `TestName`), `include-explicit` (default `false`), `async-tests` (default `false`; `true` starts the run and returns at once with no results), `timeout` (seconds, default 600). `test list` defaults to `all`. Name the mode on purpose.
 
 For a long run or any Play Mode test, start it in the background and poll:
 
 ```bash
-unity command test run --mode editor --filter_type assembly --filter 'MyGame.Tests.EditMode' --async_tests true
-unity command test status --format json              # until finished; {"status":"no_tests"} means nothing is running
+unity command test run --mode editor --filter-type assembly --filter 'MyGame.Tests.EditMode' --async-tests true
+unity command test status --detail failures --format json   # running, then completed with the summary and the failed tests; no_tests = nothing is running
 unity command test cancel                             # abort
 ```
 
 `unity command test run --detach` with `unity job wait <id> --timeout 600` also works ([unity-cli-editor-session.md](unity-cli-editor-session.md)).
 
-**Verify:** read the whole JSON answer (default human output keeps one summary line): number of tests above zero, failed count, status of each failed test. A failed test is still a successful call. A run with a part started in the background (Play Mode) is not over until that part reported through `test status` (bridge check `transport-3`). The result field names are not in the collected docs: read them from the live answer.
+**Verify:** read the whole answer, test by test (bridge check `transport-3`): number of tests above zero, failed count, status of each failed test. Without `--format` the answer is a table with a row per test and its MESSAGE and STACK TRACE; `--format json` keeps each test's `fullName`, `status`, `duration`, `message` and `stackTrace`; `--format ndjson` with `--quiet`, and `--result-only`, keep only the count of failures (`data: null`). Failed tests answer exit 6: a verdict about the code, not a failed call. `test status --detail failures` (`full` for every test, `summary` for the counts) answers the same way for a run started in the background, exit 6 included. A run with a part started in the background (Play Mode) is not over until that part reported through `test status`.
 
 **Pitfalls:**
-- Unsaved scene: the run holds the command lane for its whole timeout and ends as a success with no tests (`scene-4`). Ask the user what happens to the unsaved changes (`Testing` rule, `## Running Tests`), then check the count.
-- Timeout: pass `--timeout` explicitly (the CLI's own default for `unity command` is 30 s, the command's is 600 s; which wins when you pass nothing is not documented). On a timeout the run is not cancelled: it goes on in the Editor, keeps no result and holds the lane. Do not start it again as it was; wait for the lane, then start it with `async_tests` and read `test status` (`transport-2`).
+- Unsaved scene: the run opens a modal dialog (`Scene(s) Have Been Modified`: Save, Don't Save, Cancel) that holds every call until its `--timeout`, each exiting 18 (`EDITOR_BLOCKED_BY_DIALOG`); nobody answers it through the bridge. Left alone, the run cancels itself, the Editor stays on an `Untitled` scene and the unsaved changes are gone (`scene-4`; measured on package 1.0.1). Ask the user what happens to the unsaved changes before the run (`Testing` rule, `## Running Tests`), then check the count.
+- A filter that matches no test is refused with exit 2 (`No EditMode tests matched testname: …`): it proves nothing about the count.
+- Timeout: pass `--timeout` explicitly (`unity command --help`: the default is set per command; the schema gives `test run` 600 s). A run longer than the CLI `--timeout` exits 14 with an empty stdout and the text "did not complete within its … timeout. It may still be running" on stderr. It is not cancelled: it goes on in the Editor, keeps no result (`test status` answers `no_tests`) and holds the lane, and the next call waits for its end. A queued call waits as long as its own `--timeout` allows and then runs; nothing refuses it after a minute. Do not start the run again as it was; wait for the lane, then start it with `--async-tests true` and read `test status --detail failures` until it reports completed (`transport-2`).
+- A read of the open scenes that waited behind a test run can describe the temporary, unnamed scene the Test Runner opens: read the scenes again after the run.
 - `test run` and `test list` are async commands and are rejected inside `job batch` (they would freeze the Editor).
 - Compile first. After a failed compile, reads describe the last good build (`compile-2`); fix and verify with `script recompile_status` ([unity-cli-scripts-compile-eval.md](unity-cli-scripts-compile-eval.md)).
-- An unfocused Editor can stall recompiles and tests: keep it ticking with `editor set_auto_tick`, handle modal dialogs with `editor.dialog` ([unity-cli-editor-session.md](unity-cli-editor-session.md)).
+- An unfocused Editor can stall recompiles and tests: keep it ticking with `editor set_auto_tick`; a modal dialog is reported to the user as [unity-cli-editor-session.md](unity-cli-editor-session.md) says.
 - Do not confuse this with the Pipeline package's `testing.md`: that page describes how the package tests itself, not how to test your project.
 
 ## Case: `unity watch test`
@@ -152,5 +154,5 @@ A thin loop around `unity test --affected`: one run now, then one per burst of f
   ```
 
   - Read `Temp/full-run.xml` when the run ends. Headless `unity test` runs through the editor command line, not the Pipeline runner; its speed on such a suite is unmeasured here.
-- Green is not enough: require a test count above zero and every open scene saved before a live run.
+- Green is not enough: require a test count above zero and, before a live run, no open scene with unsaved changes; what happens to such a scene is the user's answer.
 - A test exit of `8` and an infrastructure failure (`6`) call for different reactions; wrapping both in one retry hides real failures.

@@ -2,7 +2,7 @@
 
 > See also: [unity-cli-editor-session.md](unity-cli-editor-session.md), [unity-cli-version-control.md](unity-cli-version-control.md), [unity-cli-projects-templates.md](unity-cli-projects-templates.md), [unity-cli-playmode-runtime.md](unity-cli-playmode-runtime.md); base rule: [../unity-cli.md](../unity-cli.md).
 
-Written against Unity CLI 1.0.0-beta.14 and com.unity.pipeline 0.9.1-exp.1; the live catalog (`unity command --query <term> --format json`) outranks this page.
+Written against Unity CLI 1.1.0 and com.unity.pipeline 1.0.1; the live catalog (`unity command --query <term> --format json`) outranks this page.
 
 ---
 
@@ -10,12 +10,12 @@ Written against Unity CLI 1.0.0-beta.14 and com.unity.pipeline 0.9.1-exp.1; the 
 
 | Goal | Command |
 |---|---|
-| Aim every call at one project's Editor | `--project-path "<full project path>"` on `command`, `list`, `job`, `status` |
+| Aim every call at one project's Editor | `--project-path "<full project path>"` on `command`, `job`, `status`, `recompile` |
 | Pin one Editor by Pipeline port, process id or MPPM instance | `--port <n>`, `--pid <n>`, `--instance "<name or vpId>"` |
 | Pin a call without a flag (fresh shell per call) | Git Bash: `UNITY_PROJECT_PATH="<project>" unity command ...`; PowerShell: `$env:UNITY_PROJECT_PATH = "<project>"; unity command ...` |
-| See every running Editor with its project path, port, pid | `unity status --format json` (`data.instances[]`) or `unity pipeline list --format json` |
+| See every running Editor with its project path, port, pid | `unity status --format json` (`data.instances[]`) or `unity pipeline editors --format json` |
 | Wait for the Editor of this checkout | `unity status --until-ready --project-path "<full project path>"` |
-| Make a worktree for a branch | `unity vcs git worktree add <branch> --into <path> --format json` ([unity-cli-version-control.md](unity-cli-version-control.md)) |
+| Make a worktree for a branch | `unity vcs git worktree add <branch> --output-dir <path> --format json` ([unity-cli-version-control.md](unity-cli-version-control.md)) |
 | Open that worktree's own Editor | `unity open "<project>"` |
 | List a project's Multiplayer Play Mode clones | `unity command editor.playmode list_instances --project-path "<project>"` |
 | Reach a clone | `unity command <group> <name> --instance "Player 2"` |
@@ -23,7 +23,7 @@ Written against Unity CLI 1.0.0-beta.14 and com.unity.pipeline 0.9.1-exp.1; the 
 
 ## How a target is chosen
 
-`unity command`, `unity list`, `unity job` and `unity mcp` share one resolver; it reads selectors in this order and stops at the first that applies:
+`unity command`, `unity job` and `unity mcp` share one resolver; it reads selectors in this order and stops at the first that applies:
 
 1. `--runtime`, then `--runtime-path`: a Player, read **before** `--project-path`. Pass only the one you mean.
 2. `--port`, `--pid`, `--instance`: pin one Editor. All pins and `--project-path` beside them must name the same Editor. A pin skips steps 3 and 4 and reaches a clone while its main Editor is open. No match: `EDITOR_NOT_RUNNING` (exit 12) with the running Editors as `data.candidates`. A pin beside a runtime selector is exit 2. `UNITY_PROJECT_PATH` is ignored when a pin is given.
@@ -38,7 +38,7 @@ When step 4 finds none or ties, the CLI does not guess: `AMBIGUOUS_EDITOR` (exit
 
 **Steps:**
 ```bash
-unity vcs git worktree add feature/hud --into ../hud-wt --format json     # read `project` from the JSON, not from human output
+unity vcs git worktree add feature/hud --output-dir ../hud-wt --format json   # read `project` from the JSON, not from human output
 unity open "<project of that worktree>"
 unity status --until-ready --project-path "<project of that worktree>" --format json
 unity command scene list_open --project-path "<project of that worktree>"
@@ -87,12 +87,12 @@ UNITY_PROJECT_PATH="<project>" unity command scene list_open
 $env:UNITY_PROJECT_PATH = "<project>"; unity command scene list_open
 ```
 
-| Command | Reads `UNITY_PROJECT_PATH`? |
+| Command | Reads `UNITY_PROJECT_PATH`? (CLI 1.1.0 `--help`) |
 |---|---|
-| `open`, `status`, `command`, `list`, `job`, `mcp` | yes |
-| `recompile`, `close`, `mcp configure` | **no**: pass `--project-path` |
+| `status`, `command`, `recompile`, `job status`, `job wait`, `logs`, `pipeline install`, `pipeline upgrade` | yes |
+| `open`, `close` (they take the project as an argument), `mcp`, `mcp configure` | **no**: pass the project or `--project-path` |
 
-Without the variable a bare `unity open` opens the project of the current directory, which may be your source checkout rather than the worktree.
+A bare `unity open` ignores the variable and opens the project of the current directory, which may be your source checkout rather than the worktree.
 
 **Verify:** the first call's reply (or `unity status`) names the worktree's project, not the source checkout.
 
@@ -108,7 +108,7 @@ MPPM runs one extra Editor per virtual player; each has its own Pipeline server 
 | `instanceName` | `Main Editor` | `Player 2` |
 | `vpId` | absent | e.g. `mppm1a2b3c4d` |
 
-The resolver collapses a project's clones into its main Editor, so `unity command` without a pin reaches the main one. Reach a clone with `--instance "Player 2"` (or its `vpId`), or with `--project-path <project>/Library/VP/<vpId>`. A clone whose main Editor is unreachable is still offered as a candidate. `editor.playmode list_instances` works on every supported Unity version and needs no MPPM package; scenario control (`list_scenarios`, `start_scenario`, ...) needs Unity 6000.3+ and `com.unity.multiplayer.playmode`, and is outside these files (collected docs: `commands/multiplayer-play-mode.md`).
+The resolver collapses a project's clones into its main Editor, so `unity command` without a pin reaches the main one. Reach a clone with `--instance "Player 2"` (or its `vpId`), or with `--project-path <project>/Library/VP/<vpId>`. A clone whose main Editor is unreachable is still offered as a candidate. `editor.playmode list_instances` works on every supported Unity version and needs no MPPM package; scenario control (`list_scenarios`, `start_scenario`, ...) needs Unity 6000.3+ and `com.unity.multiplayer.playmode`, and is outside these files (the package's own documentation in the project: `Library/PackageCache/com.unity.pipeline@<hash>/Documentation~/commands/multiplayer-play-mode.md`).
 
 ```bash
 unity command editor.playmode list_instances --project-path "<project>"
@@ -128,4 +128,4 @@ unity command editor status --instance "Player 2" --project-path "<project>"
 - Passing both `--runtime` and `--project-path`: the runtime wins.
 - Passing a pin together with `--runtime` or `--runtime-path`: usage error (exit 2).
 - Driving the Editor of a sibling worktree because it was the only one `ready`.
-- Assuming `UNITY_PROJECT_PATH` survives between agent commands, or that `recompile` and `close` honor it.
+- Assuming `UNITY_PROJECT_PATH` survives between agent commands, or that `open` and `close` honor it.
