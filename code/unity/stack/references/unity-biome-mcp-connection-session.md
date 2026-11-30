@@ -4,7 +4,7 @@
 
 Covers the Python server layer that sits between the agent and the Unity plugin: visibility of tools, how replies are
 rewritten or served from cache, which refusals look like success, the error vocabulary, reload behaviour, and where the
-server persists state. Written against server and plugin v2.0.0.
+server persists state. Written against server and plugin v3.0.3.
 
 > Notation: inside tables a literal pipe is written `\|` because of Markdown escaping. The real character is a bare `|`.
 
@@ -43,17 +43,34 @@ Rules:
 
 ## Port Discovery and Reconnect
 
-- Each running Editor writes `~/.unity-biome-mcp/ports/<unityPID>.port` (port, project path, project name). Default
-  port 9500; the plugin moves to another free port when 9500 is busy, and may move again after a domain reload.
-- The server picks: `UNITY_MCP_PORT` → the port file whose project path is a prefix of the client's working directory →
-  the newest port file of **any** project → 9500. A client started outside the Unity project can therefore attach to
-  the wrong Editor.
+- Each running Editor writes `~/.unity-biome-mcp/ports/<port>.port`: line 1 the Editor's process id, line 2 the
+  project path, line 3 the project name. The plugin takes its port from `UNITY_MCP_PORT` in the Editor's environment,
+  then `ProjectSettings/MCPSettings.json`, then `Library/MCP_Port.json`, then a free one from 9500. A busy port is
+  replaced by a free one for the running session only (`MCPSettings.json` keeps the intended number), and the port file
+  names the port in use. An Editor that moved keeps its old port file, with its live process id and a dead port. Every
+  domain reload resolves the port again in the same order and takes the intended port back once it is free; the file
+  of the port it gave up stays.
+- The server picks: `UNITY_MCP_PORT` → the port from the CLI configuration → the live port file whose project path is
+  the longest prefix of the project directory (`UNITY_MCP_PROJECT_DIR`, then `CLAUDE_PROJECT_DIR`, then the working
+  directory) → the first live port file by file name → 9500. Among several files of one project it takes the larger
+  port number, not the live one.
+- Several open Editors do not disturb each other, and a session started inside its own project reaches its own
+  Editor — two servers of one client included. It silently reaches another one when it starts outside every project
+  folder (the first live port file wins), and when `UNITY_MCP_PORT` is set in the `env` of the server entry:
+  discovery is off, the project is not compared, and a dead port is reported unavailable with no fallback. The
+  package's Setup Wizard and `unity-biome-mcp configure --port N` write that variable; remove it from the entry
+  unless the port is pinned on purpose. Check that the `port=` of `mcp_status()` is the port of the port file that
+  names this project before the first write.
+- The command line of the package (`ubiome`, `unity-biome-mcp` with a subcommand) does not take this path: it skips the
+  server and never compares the project. See the rule `unity-biome-cli`.
 - `reconnect_unity(port=0)` rediscovers the port and builds a new connection. It returns
   `Connected to Unity on port N` or `Registered Unity on port N (not yet available)` — the second form is **not** a
   success and does not raise.
 - Category enablement is reset only when the port actually changed.
 - `doctor()` runs five checks (Python version, port files, lock files, TCP probe, compile/reload state).
   `doctor(fix=True)` only deletes port and lock files whose process is dead; it never restarts or reconnects anything.
+  It counts a port file live by its process, not by its port: after a port change it reports the old file of a moved
+  Editor as live.
 
 ## Tool Visibility
 
@@ -88,7 +105,7 @@ resolve_tool_schema(tools="prefab,asset,scriptable_object")
 | Default stripping | `get_component`, `inspect`, `get_object_detail` — lines whose value is `0`, `false`, `null`, `""`, `(0, 0, 0)`, `(1, 1, 1)`, `[]`, `Untagged`, `Default`, … disappear | **none** | Request the fields explicitly: `fields="mass,isKinematic"`. `full=True` does **not** restore them |
 | Distiller | Any reply of 1500+ characters from a command outside `set_property`, `batch`, `execute_code`, `create_object`, `delete_object`, `manage_component`, `set_active`, `wire_event`, `recompile` — once any object-targeted call has been made in the session. It keeps only lines mentioning recently touched paths | `[... +N hidden]`, `[DISTILLED heuristic A->B chars …]` | `full=True` on `get_hierarchy`, `get_component`, `inspect`, `get_object_detail`. For every other tool: read through `batch`, narrow the query, or read the file from disk |
 | Hierarchy diff | Repeated `get_hierarchy` | `[DIFF since #N]`, `[DIFF since #N: NO_CHANGE]` | `full=True` — mandatory after a context reset, when the earlier full tree is gone |
-| Read cache (12 s) | `get_component`, `get_hierarchy`, `get_components_list`, `inspect` right after a write to the same path | `[CACHED]`, `[CACHED:reflect-snapshot]` | Change a real argument (`compress=True`, another `depth`), wait 12 s, or read through `batch` |
+| Read cache (12 s) | `get_component`, `get_hierarchy`, `get_components_list`, `inspect` right after a write to the same path | `[CACHED]`, `[CACHED:reflect-snapshot]` (field names come in lower case: `m_anchormin`) | Change a real argument (`compress=True`, another `depth`), wait 12 s, or read through `batch` |
 | `find_objects(name=…)` shortcut | Answered from the last `get_hierarchy` tree by **exact** name, without reaching Unity | **none** | Add `tag`, `layer` or `component`, or use `search_scene` |
 | Unity soft caps | `get_hierarchy` 50 000 chars, `search_scene` 30 000, `get_console` 20 000, `runtime_snapshot` 50 000 | `[TRUNCATED: N chars, showing first M]` | Narrow with `root`, `depth`, `filter`, `level`, `keyword` |
 | File offload | Any reply above ~82 000 characters | `Data saved to: <project>/Temp/MCP/output_….txt` | Read that file |
@@ -104,8 +121,10 @@ Rules:
 - `summary=True` on `get_hierarchy` silently ignores `depth`, `filter`, `components`, `compress` and `incremental`.
 - Extra lines are appended or prepended to replies that did run: `[HINT: …]`, `[REFLECT: …]` (the write reply did not
   match the requested value — verify with a read), `--- AUTO STATE (call #N) ---` after every tenth write,
-  `⚠ CONSOLE ERRORS:`, `[next: …]`, `[confidence: x]`. Strip them before parsing a reply as JSON or as a
-  pipe-delimited record.
+  `⚠ CONSOLE ERRORS:`, `[next: …]`, `[confidence: x]`, `⚠ HIGH BLAST RADIUS (N): '<tool>' affects multiple objects.
+  Consider checkpoint first.` (it comes on reads too, `scene(action="list")` among them) and
+  `⚡ VERIFICATION CHECKPOINT (N mutations): …`. Strip them before parsing a reply as JSON or as a pipe-delimited
+  record.
 
 ## Path Handling by the Server
 
@@ -144,6 +163,8 @@ Also silent: `configure_objects` and `set_properties` drop malformed lines and f
 | Shape | Meaning | Retry |
 |---|---|---|
 | `VALIDATION: …` | Bad arguments | After fixing them |
+| `VALIDATION: Unknown action '<x>'. Valid: a\|b\|c.` | An `action` the tool does not have; the list after `Valid:` is the tool's own | With one of the listed actions |
+| `Required argument '<name>' is missing or empty` | A required string argument was omitted or passed empty | After passing it |
 | `NOT_FOUND: …` | Object, asset or key missing | After fixing the target |
 | `STATE: …` | The Editor or the object is in the wrong state for this operation | After changing the state |
 | `NULL_REF: …` | A broken reference inside the handler | Run `validate_references`; **re-read state — the mutation may already have landed** |
@@ -157,7 +178,7 @@ Also silent: `configure_objects` and `set_properties` drop malformed lines and f
 | `… was sent; outcome is uncertain and the unsafe command was not retried` | The frame may have reached Unity | **Never retry blind** — read the state first |
 | `READ_ONLY_BLOCKED: …` | Server started with `UNITY_MCP_READ_ONLY=1` | Not retryable |
 | `unknown argument(s) for tool X: a, b` | Argument not in the real schema | `resolve_tool_schema` |
-| `Unknown error` | In v2.0.0 a detected build-wedge loses its message | `diagnose`, `get_compile_errors`, `sync_unity` |
+| `Unknown error` | In v2.0.0 and v3.0.3 a detected build-wedge loses its message | `diagnose`, `get_compile_errors`, `sync_unity` |
 
 An error message of the form `'top: A, B, C' not found. Root objects: …` quotes the list of scene roots, not the path
 you passed. Confirm the miss with a second, independent read before treating the object as absent.
@@ -181,7 +202,7 @@ gate; `run_tests_wait` 900; `ask_user` 300.
 
 | Gate | Behaviour |
 |---|---|
-| Play Mode | Every mutating command is refused **except** `set_parent`, `execute_code`, `screenshot`, `wait_until`, `invoke_method`, `editor`, `profile start/stop`. Action-style tools are registered as mutating as a whole, so even their read actions are refused: `asset`, `prefab`, `material`, `shader`, `scriptable_object`, `project_settings`, `scene_environment`, `references`, `animation`, `animator`, `particle`, `menu`. `scene` and `timeline` reads stay available. When the server already knows the Editor is playing, `set_property` is silently rerouted to a runtime field write that is lost on Stop |
+| Play Mode | Every mutating command is refused **except** `set_parent`, `execute_code`, `screenshot`, `wait_until`, `invoke_method`, `editor`, `profile` (every action since 3.0.0). Action-style tools are registered as mutating as a whole, so even their read actions are refused: `asset`, `prefab`, `material`, `shader`, `scriptable_object`, `project_settings`, `scene_environment`, `references`, `animation`, `animator`, `particle`, `menu`. `scene` and `timeline` reads stay available. When the server already knows the Editor is playing, `set_property` is silently rerouted to a runtime field write that is lost on Stop |
 | Runtime-only tools | `debug_animator`, `debug_physics`, `get_frame_stats`, `invoke_method`, `move_to`, `profile`, `query_state`, `test_step`, `wait_until`, `watch(action="add")` |
 | Read-only server | `UNITY_MCP_READ_ONLY=1` refuses every write and every unknown command — including `execute_code`, `run_tests`, `recompile`, `screenshot`, `sync_unity` |
 | Unity settings | **MCP > Settings > Tools** can disable a command for all clients |
@@ -225,13 +246,15 @@ secrets, machine-specific paths, tests, screenshots or waits in one.
 
 | Variable | Effect |
 |---|---|
-| `UNITY_MCP_PORT` | Fixed port, skips discovery |
+| `UNITY_MCP_PORT` | Fixed port: skips discovery **and the project match** — with several Editors open a port of another project is used without a word, and a dead one is reported unavailable with no fallback |
+| `UNITY_MCP_PROJECT_DIR` | The project directory the port discovery matches against; outranks `CLAUDE_PROJECT_DIR` and the working directory |
 | `UNITY_MCP_NO_GATING` | Any non-empty value lists all tools (schemas of gated tools stay empty) |
 | `UNITY_MCP_FULL_SCHEMAS=1` | Lists every tool with its full schema |
 | `UNITY_MCP_DISTILL=0` | Disables the response distiller for the whole server |
 | `UNITY_MCP_PREFETCH_CACHE=0` | Disables the 12 s read cache |
 | `UNITY_MCP_HINTS=0`, `UNITY_MCP_AUTO_STATE=0` | Removes hint lines and the every-tenth-write state block |
 | `UNITY_MCP_READ_ONLY=1` | Refuses every write |
+| `UNITY_MCP_GD_TOOLS=0` | Hides six categories: `SCENE`, `COMPONENTS`, `ASSETS`, `MEDIA`, `UITOOLKIT`, `UGUI` |
 | `UNITY_MCP_VISUAL_VERIFY=1` | Enables all `claude -p` backed features |
 
 They are read at server start; a change needs an MCP server restart.

@@ -4,7 +4,7 @@
 
 Core: `compile_preflight`, `get_compile_errors`, `execute_code`. Always visible: `sync_unity`, `await_compile`,
 `verify_after_change`. `VERIFY`: `diagnose`, `serialized_field_rename_audit`. `SYSTEM`: `recompile`, `release_smoke`.
-Written against server and plugin v2.0.0.
+Written against server and plugin v3.0.3.
 
 ---
 
@@ -30,7 +30,7 @@ run_tests_wait(mode="EditMode", filter="SpinnerTests", timeout=300)
 | Tool | Does | Does **not** |
 |---|---|---|
 | `sync_unity` | Imports changed sources, requests compilation, follows its own compile cycle across the domain reload, then checks compile errors and whether each assembly's debug data matches the source on disk | Prove behaviour. `sync clean` means the observed cycle finished without captured errors |
-| `await_compile` | Waits for a compilation that **something else already started** | Refresh or compile anything. In v2.0.0 its fallback path cannot see the compiler state: after an external file write it sleeps a few seconds and reports `compile clean (0.0s)` regardless. `timeout=0` cannot report "still compiling". `expected_generation` has no effect |
+| `await_compile` | Waits for a compilation that **something else already started** | Refresh or compile anything. In v3.0.3 its fallback polls the compile state of the plugin and then waits a settle window (`UNITY_MCP_COMPILE_SETTLE_SECS`, default 4 s): an external file write that Unity has not noticed within it still ends in `compile clean (Xs)` about the last compilation. `timeout=0` answers `still compiling` only while a compile or a reload is running, and `expected_generation` waits for that compile generation (in v2.0.0 the fallback could not see the compiler state, `timeout=0` could not report "still compiling" and `expected_generation` had no effect) |
 | `get_compile_errors` | Returns the error list captured at the **last** compilation (`No compilation errors` when empty), up to 50 errors, no warnings | Know whether Unity has noticed your edit. Errors are cleared only when the next compilation starts, so a fixed file keeps showing old errors until then |
 | `recompile` | Asks for an asset refresh and returns immediately | Wait, or prove the new assembly loaded |
 | `diagnose` | One read-only snapshot of compile, reload and assembly-freshness signals, reduced to a verdict | Trigger anything |

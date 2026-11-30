@@ -3,7 +3,7 @@
 > See also: [unity-biome-mcp-ugui.md](unity-biome-mcp-ugui.md) and [unity-biome-mcp-uitoolkit.md](unity-biome-mcp-uitoolkit.md) (UI checks that come before a screenshot), [unity-biome-mcp-playtest-dsl.md](unity-biome-mcp-playtest-dsl.md) (`CAPTURE_FRAMES`), [unity-biome-mcp-diagnostics-performance.md](unity-biome-mcp-diagnostics-performance.md) (`render_analyze`)
 
 `screenshot` is always visible; `screenshot_baseline` and `screenshot_compare` are in `MEDIA`. All three are
-direct-only and classified as writes (they create files). Written against server and plugin v2.0.0.
+direct-only and classified as writes (they create files). Written against server and plugin v3.0.3.
 
 ---
 

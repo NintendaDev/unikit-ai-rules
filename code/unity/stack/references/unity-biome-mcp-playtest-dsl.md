@@ -3,7 +3,7 @@
 > See also: [unity-biome-mcp-runtime-playmode.md](unity-biome-mcp-runtime-playmode.md) (direct Play Mode tools, `editor play/stop`), [unity-biome-mcp-tests.md](unity-biome-mcp-tests.md) (NUnit runs), [unity-biome-mcp-diagnostics-performance.md](unity-biome-mcp-diagnostics-performance.md) (console capture rules)
 
 Category gate: `TESTS`. `run_playtest` and `run_playtest_suite` are always visible and direct-only (never inside
-`batch`). Written against server and plugin v2.0.0; the parser and `lint_playtest` are the final authority.
+`batch`). Written against server and plugin v3.0.3; the parser and `lint_playtest` are the final authority.
 
 > Notation: inside tables a literal pipe is written `\|` because of Markdown escaping. The real character is a bare `|`.
 
@@ -68,7 +68,7 @@ Outcome rules:
 - Output: `SUITE: X/Y passed (Zs) terminal:true play_stopped:true|false`, one line per file, failure blocks, then a
   `SUITE_RESULT|…` line. **A failing suite does not raise a tool error** — read the text.
 - Accept only `passed == total > 0`. An empty match is `SUITE: 0/0` and a failure.
-- Do not rely on `tag=`: in the 2.0.0 package the filter fails closed (`tag filtering unavailable`). Select files with
+- Do not rely on `tag=`: in the 2.0.0 and 3.0.3 packages the filter fails closed (`tag filtering unavailable`). Select files with
   `pattern`.
 - The matrix is coordination output. For any file whose details are missing or ambiguous, rerun it with
   `run_playtest(path=...)` and keep that report.

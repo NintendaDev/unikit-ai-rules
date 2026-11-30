@@ -4,7 +4,7 @@
 
 Core tools: `get_hierarchy`, `get_component`, `inspect`, `set_property`, `create_object`, `manage_component`, `editor`.
 Always visible: `scene`, `search_scene`, `set_active`, `set_parent`, `delete_object`, `validate_references`. Everything
-else here is in `SCENE` or `COMPONENTS`. Written against server and plugin v2.0.0.
+else here is in `SCENE` or `COMPONENTS`. Written against server and plugin v3.0.3.
 
 ---
 

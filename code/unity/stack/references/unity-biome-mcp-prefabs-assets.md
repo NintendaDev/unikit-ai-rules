@@ -3,7 +3,7 @@
 > See also: [unity-biome-mcp-scene-objects.md](unity-biome-mcp-scene-objects.md) (value literals, object references), [unity-biome-mcp-materials-vfx.md](unity-biome-mcp-materials-vfx.md) (materials and shaders), [unity-biome-mcp-batch-transactions.md](unity-biome-mcp-batch-transactions.md) (what never rolls back)
 
 Category gate: `ASSETS` for `prefab`, `asset`, `scriptable_object`, `project_settings`, `package`, `bake`; `build` and
-`menu` are in `SYSTEM`. Written against server and plugin v2.0.0.
+`menu` are in `SYSTEM`. Written against server and plugin v3.0.3.
 
 Everything on this page writes **files** immediately. None of it is covered by Unity Undo, `atomic=True` or
 `undo_last`. Version control is the only rollback. All of these tools are also refused in Play Mode — including their

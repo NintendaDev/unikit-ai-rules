@@ -4,7 +4,7 @@
 
 Category gates: `SCENE` for `spatial_query`, `get_spatial_context`, `check_colliders`, `validate_triggers`,
 `autofit_collider`, `region_clear`, `navmesh_query`; `RUNTIME` for `debug_physics`; `VERIFY` for `scan_scene`; `MEDIA`
-for `analyze_lod_culling`. Written against server and plugin v2.0.0.
+for `analyze_lod_culling`. Written against server and plugin v3.0.3.
 
 > Notation: inside tables a literal pipe is written `\|` because of Markdown escaping. The real character is a bare `|`.
 

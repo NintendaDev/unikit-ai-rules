@@ -3,7 +3,7 @@
 > See also: [unity-biome-mcp-scene-objects.md](unity-biome-mcp-scene-objects.md) (property names and value literals), [unity-biome-mcp-connection-session.md](unity-biome-mcp-connection-session.md) (reply rewriting, refusals), [unity-biome-mcp-prefabs-assets.md](unity-biome-mcp-prefabs-assets.md) (asset effects that never roll back)
 
 `batch` is a core tool; `scene_change_plan`, `apply_scene_change` are always visible; `checkpoint`, `checkpoint_create`,
-`checkpoint_restore`, `undo_last` are in `SYSTEM`. Written against server and plugin v2.0.0.
+`checkpoint_restore`, `undo_last` are in `SYSTEM`. Written against server and plugin v3.0.3.
 
 ---
 
@@ -158,7 +158,7 @@ Rules:
 |---|---|---|
 | `checkpoint(label)` | Opens a named Unity Undo group | There is no tool that restores a plain checkpoint; it only marks a point for a human Ctrl+Z |
 | `undo_last(turns=N)` | Reverts the last N **MCP mutating calls** (one call or one root batch each — not conversation turns) | Reverts everything above that group on the global Undo stack, including human edits made since. Asset files are not reverted (`warn: K asset file(s) not reverted`). The group list is lost on domain reload. Use one call with `turns=N`, not N calls |
-| `checkpoint_create(paths="a,b")` | Undo group plus a snapshot of the listed **text files** (paths relative to the server's working directory) | **Always pass `paths`**: the documented empty default fails in v2.0.0. Binary and missing files are skipped silently |
+| `checkpoint_create(paths="a,b")` | Undo group plus a snapshot of the listed **text files** (paths relative to the server's working directory) | **Always pass `paths`**: the documented empty default fails in v2.0.0 and v3.0.3. Binary and missing files are skipped silently |
 | `checkpoint_restore(checkpoint_id)` | Undo when the domain is unchanged, otherwise rewrites the files | In the Undo case it reports `method=undo` and **does not touch files on disk**. In the file case there is no conflict detection — later edits are overwritten |
 | `get_changeset()` | Lists mutations the server observed this session | Review aid only; not a diff and not a transaction |
 

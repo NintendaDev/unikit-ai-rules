@@ -4,7 +4,7 @@
 
 Category gates: `ASSETS` for `material`, `shader`, `material_audit`; `SCENE` for `set_material`; `MEDIA` for
 `particle` and `render_analyze`. `vfx_intent` is always visible and direct-only. Written against server and plugin
-v2.0.0.
+v3.0.3.
 
 > Notation: inside tables a literal pipe is written `\|` because of Markdown escaping. The real character is a bare `|`.
 

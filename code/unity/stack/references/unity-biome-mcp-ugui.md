@@ -4,7 +4,7 @@
 
 Category gate: `UGUI` for `create_ui`, `set_rect`, `lint_ugui`; `ui_intent` is always visible and direct-only.
 `create_ui` and `set_rect` are batchable and allowed in `apply_scene_change`. Written against server and plugin
-v2.0.0.
+v3.0.3.
 
 ---
 
@@ -96,7 +96,7 @@ active children. A clean result is `ok: 0 issues`.
 deterministic; free text needs the server's LLM backend.
 
 - Always run with `dry_run=True` first and read the generated commands.
-- In v2.0.0 the generated plan can contain layout nodes (`create_ui type=Layout` …) that `create_ui` rejects, so the
+- In v2.0.0 and v3.0.3 the generated plan can contain layout nodes (`create_ui type=Layout` …) that `create_ui` rejects, so the
   `menu` and `grid` templates and any plan with layout groups fail part-way. Take the dry-run output as a draft and
   run the valid `create_ui` / `set_rect` / `manage_component` lines yourself.
 

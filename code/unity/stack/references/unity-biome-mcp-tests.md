@@ -4,7 +4,7 @@
 
 Always visible: `run_tests_wait`, `run_tests`. `TESTS`: `get_test_run`, `list_test_runs`, `resolve_test_request`,
 `cancel_test_run`, `get_test_count`, `get_test_progress`, `get_test_results`. None of the dispatch tools can be
-batched. Written against server and plugin v2.0.0 with Unity Test Framework 1.6.
+batched. Written against server and plugin v3.0.3 with Unity Test Framework 1.6.
 
 > Notation: inside tables a literal pipe is written `\|` because of Markdown escaping. The real character is a bare `|`.
 
@@ -17,8 +17,10 @@ run_tests_wait(mode="EditMode", filter="^Game\\.Tests\\.InventoryTests\\.", time
                request_id="inventory-edit-001")
 ```
 
-- One `run_tests_wait` call per logical run. It preflights the domain, dispatches once, survives domain reloads and
-  polls the exact run. Do not rebuild that loop with `run_tests` + polling.
+- On the MCP path: one `run_tests_wait` call per logical run. It preflights the domain, dispatches once, survives
+  domain reloads and polls the exact run. Do not rebuild that loop with `run_tests` + polling there. The command line
+  of the package (`ubiome`) has no `run_tests_wait`: there a run is `run_tests` with your own `request_id` followed by
+  `get_test_run --follow` (rule `unity-biome-cli`).
 - A passing result is compact **JSON** with `"state":"terminal"` and `"outcome":"passed"`. Anything that does not
   start with `{` is not a result: `BLOCKED`, `START-UNKNOWN`, `TIMEOUT`, `PROTOCOL-ERROR`.
 - Always pass your own `request_id` (`[A-Za-z0-9._-]`, 1–200 characters, unique per logical run). It is the key to the
@@ -72,9 +74,10 @@ filter = ^Ns\.(FixtureA|FixtureB)\.               WRONG: split at the pipe into 
   with an infrastructure error.
 - A bare `Ns.Fixture` is a substring regex: `.` matches any character and `Ns.FixtureExtra` matches too.
 - **A filter that matches nothing does not fail in Unity**: the run finishes `outcome: passed` with
-  `expected_count: 0`. `run_tests_wait` turns that into `PROTOCOL-ERROR|…|reason=run-zero-match-*`; the legacy
+  `expected_count: 0`. `run_tests_wait` turns that into `PROTOCOL-ERROR|…|reason=run-zero-match-*` (v2.0.0 and v3.0.3), and
+  on v3.0.3 the run record itself carries a `ZERO_TEST_MATCH` warning among its `issues`; the legacy
   `get_test_results` prints `0 tests … outcome=passed`. Always check that the executed count is greater than zero.
-- Categories, assemblies and explicit test lists are not selectable through the public tools.
+- `run_tests` (not `run_tests_wait`) also selects by `assemblies`, `categories` and `tests` — comma-separated lists — and by `group`. Confirm the names with `resolve_tool_schema(tools="run_tests")`; `assemblies=<assembly name>` was measured on 3.0.3.
 - A filter proves only what it selected. Record mode and filter with the result.
 
 ## Accepting a Result

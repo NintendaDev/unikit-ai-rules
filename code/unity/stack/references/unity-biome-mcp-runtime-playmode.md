@@ -4,7 +4,7 @@
 
 `editor` is a core tool. The probes are in `RUNTIME`: `query_state`, `wait_until`, `invoke_method`, `watch`,
 `get_watches`, `runtime_snapshot`, `snapshot`, `move_to`, `debug`, `debug_animator`, `debug_physics`; `test_step` is
-in `TESTS`. Written against server and plugin v2.0.0.
+in `TESTS`. Written against server and plugin v3.0.3.
 
 > Notation: inside tables a literal pipe is written `\|` because of Markdown escaping. The real character is a bare `|`.
 

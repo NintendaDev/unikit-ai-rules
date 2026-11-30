@@ -1,10 +1,10 @@
 ---
-version: 1.1.0
+version: 1.2.0
 ---
 
 # Unity Biome MCP
 
-> **Scope**: Operating the Unity Editor through the Unity Biome MCP server (v2.0.0) — choosing among its ~160 tools, addressing scene objects and assets, batching and transactional scene edits, the C# write → sync → test loop, NUnit and playtest runs, Play Mode probes, UI, media and physics authoring, and the evidence each kind of claim requires, including the server behaviours that silently rewrite paths, values and replies.
+> **Scope**: Operating the Unity Editor through the Unity Biome MCP server (v3.0.3) — choosing among its ~160 tools, addressing scene objects and assets, batching and transactional scene edits, the C# write → sync → test loop, NUnit and playtest runs, Play Mode probes, UI, media and physics authoring, and the evidence each kind of claim requires, including the server behaviours that silently rewrite paths, values and replies.
 > **Load when**: calling any Unity Biome MCP tool, reading or editing a scene, prefab or asset through MCP, syncing Unity after writing C# files, running Unity tests or playtests from an agent, verifying Play Mode behaviour, taking Editor screenshots, recovering a lost Unity connection, choosing which MCP tool fits a task, debugging a call that returned an error, a blocked state, a stale or trimmed reply.
 > **References**: `.unikit/memory/code/stack/references/unity-biome-mcp-connection-session.md` (connection, tool visibility, reply rewriting, error vocabulary), `.unikit/memory/code/stack/references/unity-biome-mcp-batch-transactions.md` (batch grammar, atomic edits, undo), `.unikit/memory/code/stack/references/unity-biome-mcp-scene-objects.md` (scenes, objects, components, property and value syntax, events), `.unikit/memory/code/stack/references/unity-biome-mcp-prefabs-assets.md` (prefabs, asset database, ScriptableObjects, project settings), `.unikit/memory/code/stack/references/unity-biome-mcp-csharp-compile.md` (sync and compile loop, execute_code), `.unikit/memory/code/stack/references/unity-biome-mcp-tests.md` (NUnit runs and their durable record), `.unikit/memory/code/stack/references/unity-biome-mcp-playtest-dsl.md` (playtest scenario language), `.unikit/memory/code/stack/references/unity-biome-mcp-runtime-playmode.md` (Play Mode probes), `.unikit/memory/code/stack/references/unity-biome-mcp-ugui.md` (Canvas UI), `.unikit/memory/code/stack/references/unity-biome-mcp-uitoolkit.md` (UXML and USS), `.unikit/memory/code/stack/references/unity-biome-mcp-diagnostics-performance.md` (console, health checks, profiling), `.unikit/memory/code/stack/references/unity-biome-mcp-screenshots-visual.md` (captures and visual diff), `.unikit/memory/code/stack/references/unity-biome-mcp-animation.md` (clips, Animator, Timeline), `.unikit/memory/code/stack/references/unity-biome-mcp-materials-vfx.md` (materials, shaders, particles), `.unikit/memory/code/stack/references/unity-biome-mcp-physics-spatial.md` (colliders, spatial queries, NavMesh)
 
@@ -23,7 +23,7 @@ version: 1.1.0
   value, refuse a call with an ordinary-looking reply, or cut the reply down. The rules below exist because of that.
 - No destructive tool asks for confirmation. Deleting objects and assets, overwriting files, discarding scenes and
   changing project settings all execute immediately.
-- This rule is written against server and plugin **v2.0.0**. The live schema and the live Editor state outrank it:
+- This rule is written against server and plugin **v3.0.3**. The live schema and the live Editor state outrank it:
   check `plugin_version` in `mcp_status` and resolve schemas when the version differs.
 
 ## Operating Loop
@@ -51,7 +51,7 @@ get_component(path="/Level/Checkpoint/Spawner", type="AudioSource", fields="m_Pl
 get_console_since(mark_id=mark, level="Error,Exception,Assert")
 ```
 
-When a project keeps `.unikit/MCP-RECHECK-NOTES.md`, read it before relying on a success reply in the areas it lists —
+When a project keeps `.unikit/bridge-notes/unity-biome-mcp.md`, read it before relying on a success reply in the areas it lists —
 it records cases where a call reported success while the Editor disagreed.
 
 ## Domain Lookup Workflow
@@ -126,8 +126,11 @@ when the task genuinely crosses domains. Do not act on a domain from memory of t
 | `get_hierarchy`, `get_component`, `inspect`, `search_scene`, console tools, `screenshot`, `execute_code` | Yes | Yes |
 | `sync_unity`, NUnit dispatch | Yes | Refused |
 
-- `editor(action="play")` only **requests** Play Mode. Poll `editor(action="state")` for `playing: True` and
-  `world_ready: True` before the first probe.
+- `editor(action="play")` only **requests** Play Mode, and the domain reloads right after it. The next call can answer
+  `[UNITY_UNAVAILABLE] … Command 'editor' was sent; outcome is uncertain and the unsafe command was not retried` and
+  then, for 18 s or more, `state=reloading transient=True retry_after=5s` — the request may well have landed. Poll
+  `mcp_status()` until `playing=True` (it answered through the reload), then `editor(action="state")` for
+  `playing: True` and `world_ready: True` before the first probe.
 - Never author in Play Mode. A property write there may be silently turned into a runtime write that vanishes on Stop.
 - During compilation or a domain reload, reads still work and most mutations are refused unsent. Wait; do not retry
   mutations in a loop.
@@ -161,7 +164,7 @@ when the task genuinely crosses domains. Do not act on a domain from memory of t
 | `[DIFF since #N]`, `NO_CHANGE` | `get_hierarchy` returned a diff against an earlier call | `full=True` |
 | `[CACHED]` | A read served from a 12-second cache — possibly older than your last `batch` or `execute_code` | Change an argument or read via `batch` |
 | `[TRUNCATED: …]`, `Data saved to: <file>` | Size cap or file offload | Narrow the query / read the file |
-| `[HINT: …]`, `[REFLECT: …]`, `--- AUTO STATE ---`, `⚠ CONSOLE ERRORS:` | Extra lines added around a real reply | Strip them before parsing; act on `[REFLECT]` and console errors |
+| `[HINT: …]`, `[REFLECT: …]`, `--- AUTO STATE ---`, `⚠ CONSOLE ERRORS:`, `⚠ HIGH BLAST RADIUS (N): …`, `⚡ VERIFICATION CHECKPOINT (N mutations): …` | Extra lines added around a real reply | Strip them before parsing; act on `[REFLECT]` and console errors |
 
 **An empty, short or trimmed reply is never proof that nothing happened.** Close the claim another way: a state read,
 a file on disk, a durable record.
@@ -189,6 +192,8 @@ sync_unity(timeout=120)          # once; accept only "sync clean" / "sync clean 
 run_tests_wait(mode="EditMode", filter="^Game\\.Tests\\.InventoryTests\\.", timeout=300,
                request_id="inventory-edit-001")
 ```
+
+Both calls run in the MCP server. Through the command line of the package (`ubiome`) neither exists; that path is in the rule `unity-biome-cli`.
 
 - `sync_unity` is the only call that both makes Unity import your edit and checks that the compiled assemblies match
   the sources. `await_compile` and `get_compile_errors` report on the last compilation and can say "clean" about code
@@ -272,6 +277,8 @@ Stop and report instead of pushing on when:
 | https://github.com/german-krasnikov/unity-biome-mcp/tree/master/docs — `tools/*.md`, `features/*.md`, `settings.md`, `testing-reliability.md`, `getting-started/index.md` | Per-domain behaviour, recovery tables, playtest guide, code execution, prefab editing, sessions and skills |
 | Installed server source `unity_mcp` 2.0.0 (`tools/tool_specs.py`, `tools/gating.py`, `server*.py`, `middleware*.py`, `distiller.py`, `compressor.py`, `prefetch_cache.py`, `input_normalizer.py`, `bridge*.py`, `tools/sync.py`, `tools/code_intel.py`, `tools/diagnose.py`, `tools/testing.py`, `tools/verify.py`, `tools/runtime.py`, `tools/transaction.py`, `tools/batch.py`, `tools/autobatch.py`, `tools/checkpoint_tool.py`, `tools/console.py`, `tools/screenshot.py`, `visual_diff*.py`) | Tool tiers and categories, direct-only and runtime-only sets, reply rewriting and caches, refusals delivered as text, error vocabulary, reload behaviour, sync and compile verdicts, test-run protocol, transaction rules |
 | Installed plugin source `com.unity-biome-mcp.editor` 2.0.0 (`CommandRouter*.cs`, `CommandRegistry.cs`, `BatchHelper.cs`, `ComponentSerializer*.cs`, `ObjectManager*.cs`, `ValueParser.cs`, `InputNormalizer.cs`, `SceneHelper.cs`, `PrefabHelper.cs`, `AssetDatabaseHelper.cs`, `ScriptableObjectHelper.cs`, `CodeExecutor.cs`, `SyncHelper.cs`, `TestRuns/*.cs`, `PlaytestRunner*.cs`, `Runtime/Playtest/Core/PlaytestParser*.cs`, `PlaytestLinter.cs`, `RuntimeHelper.cs`, `ConsoleCapture.cs`, `UIHelper*.cs`, `UIFileHelper*.cs`, `UILinter.cs`, `AnimationHelper.cs`, `AnimatorControllerHelper.cs`, `TimelineHelper.cs`, `ParticleHelper*.cs`, `MaterialHelper.cs`, `ShaderHelper.cs`, `SpatialHelper.cs`, `NavMeshHelper.cs`, `ColliderChecker.cs`, `ScreenshotCapture.cs`) | Path resolution, type resolution, property names and value literals, batch grammar, scene and prefab semantics, Play Mode gate, playtest grammar and step semantics, console capture, durable test-run store, UI and media action lists |
-| `CHANGELOG.md` of the package (v2.0.0) | Known issues: sync settle time after package resolve, UTF-8 BOM on text writes |
+| `CHANGELOG.md` of the package (v2.0.0 to v3.0.3) | Known issues: sync settle time after package resolve, UTF-8 BOM on text writes; what changed after v2.0.0 |
+| `german-krasnikov/unity-biome-mcp` v3.0.3: `docs/tools-schema/index.md` compared with v2.0.0 by script (additions only), `server/src/unity_mcp/{server_filtering.py,tools/console.py,tools/gating.py,cli.py,config/resolver.py}`, plugin `PortFileManager.cs`, `Transport/PortResolver.cs`, `SceneHelper.cs`, `Primitives/JsonHelper.cs`, `CommandRouter.cs` | Port files and discovery order, environment switches, error forms, Play Mode profiling, the command line beside the server |
+| Live measurements on v3.0.3: Unity 6000.3, two Editors at once, a targeted run of the failure classes (2026-11-29, 2026-11-30) | Discovery with several Editors, the port taken back on a domain reload, console overflow, Play Mode entry, extra reply lines, test selectors |
 | Context7 `/german-krasnikov/unity-biome-mcp` | Cross-check of server environment switches and recovery guidance |
 | On-disk test-run store of a live project (`Library/UnityMCP/TestRuns/`) | Observed record layout, file encoding, zero-match and split-filter outcomes |

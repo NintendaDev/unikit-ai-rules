@@ -3,7 +3,7 @@
 > See also: [unity-biome-mcp-ugui.md](unity-biome-mcp-ugui.md) (Canvas UI — a different system), [unity-biome-mcp-playtest-dsl.md](unity-biome-mcp-playtest-dsl.md) (UI Toolkit queries and clicks in scenarios), [unity-biome-mcp-connection-session.md](unity-biome-mcp-connection-session.md) (reply distillation)
 
 Category gate: `UITOOLKIT` for `inspect_uitk`, `uitk_element`, `uitk_file`, `attach_uitk`, `lint_uitk`; `uitk_intent`
-is always visible. `uitk_file` and `uitk_intent` are direct-only. Written against server and plugin v2.0.0.
+is always visible. `uitk_file` and `uitk_intent` are direct-only. Written against server and plugin v3.0.3.
 
 ---
 

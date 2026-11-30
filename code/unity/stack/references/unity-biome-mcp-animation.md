@@ -3,7 +3,7 @@
 > See also: [unity-biome-mcp-materials-vfx.md](unity-biome-mcp-materials-vfx.md) (particles), [unity-biome-mcp-batch-transactions.md](unity-biome-mcp-batch-transactions.md) (batching and rollback limits), [unity-biome-mcp-runtime-playmode.md](unity-biome-mcp-runtime-playmode.md) (`debug_animator`)
 
 Category gate: `MEDIA` for `animation`, `animator`, `timeline`; `animator_intent` lives in `SYSTEM` and is
-direct-only. Written against server and plugin v2.0.0. The three typed tools are batchable; all three can create or
+direct-only. Written against server and plugin v3.0.3. The three typed tools are batchable; all three can create or
 rewrite **asset files**, which `atomic=True` does not roll back.
 
 > Notation: inside tables a literal pipe is written `\|` because of Markdown escaping. The real character is a bare `|`.

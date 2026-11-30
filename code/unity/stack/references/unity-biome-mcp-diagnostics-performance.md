@@ -5,7 +5,7 @@
 Core: `get_console`. Always visible: `console_mark`, `get_console_since`, `validate_references`, `lint_scene_refs`.
 `VERIFY`: `scene_health`, `scan_scene`, `resolve_scene_refs`. `RUNTIME`: `get_frame_stats`, `get_memory`, `profile`,
 `get_metrics`. `MEDIA`: `render_analyze`, `analyze_lod_culling`. `SYSTEM`: `brief_build`, `get_changes`,
-`get_capabilities`. Written against server and plugin v2.0.0.
+`get_capabilities`. Written against server and plugin v3.0.3.
 
 > Notation: inside tables a literal pipe is written `\|` because of Markdown escaping. The real character is a bare `|`.
 
@@ -35,8 +35,12 @@ get_console_since(mark_id=mark, level="Error,Exception,Assert")
 
 - Pass the exact returned token through `mark_id`. There is no `mark` argument.
 - The window is "entries newer than the mark's wall-clock time". The mark does not clear or snapshot anything.
-- A reply containing `[WARN: ring overflow=N …]` means entries were evicted — the window is incomplete. Repeat the
-  operation with a fresh mark instead of reading the absence of errors as a pass.
+- A reply containing `[WARN: ring overflow=N …]` means entries were evicted — the window is incomplete. On 3.0.3 the
+  warning did not come in any mode: after 30 000 messages `count_only=True`, `count=3`, the default count and
+  `get_console(count=500)` each answered 450 entries without it. Its absence does not prove the window complete;
+  exactly 450 entries after a large operation (the ring size seen in two runs, not a value from the source) means
+  eviction. Repeat the operation with a fresh mark and a narrower scope rather than reading the absence of errors as a
+  pass.
 - Default `level` is all levels; default `count` is 500.
 
 ### `get_console`

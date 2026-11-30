@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "generated": "2026-11-29T07:36:51.824Z",
+  "generated": "2026-11-30T03:40:39.950Z",
   "modules": {
     "code": {
       "engines": {
@@ -420,9 +420,32 @@
               ]
             },
             {
+              "id": "unity-biome-cli",
+              "description": "Operating the Unity Editor through the command line of Unity Biome MCP (`ubiome`, v3.0.3) — addressing the editor of this project by port, the 48 tools that exist only in the MCP server, reading every outcome from text, and the compile, test, console, scenario, batch, reference and screenshot procedures of the command-line path, with the domain pages of the Unity Biome MCP rule",
+              "version": "1.0.0",
+              "always": false,
+              "references": [
+                "unity-biome-mcp-connection-session.md",
+                "unity-biome-mcp-batch-transactions.md",
+                "unity-biome-mcp-scene-objects.md",
+                "unity-biome-mcp-prefabs-assets.md",
+                "unity-biome-mcp-csharp-compile.md",
+                "unity-biome-mcp-tests.md",
+                "unity-biome-mcp-playtest-dsl.md",
+                "unity-biome-mcp-runtime-playmode.md",
+                "unity-biome-mcp-ugui.md",
+                "unity-biome-mcp-uitoolkit.md",
+                "unity-biome-mcp-diagnostics-performance.md",
+                "unity-biome-mcp-screenshots-visual.md",
+                "unity-biome-mcp-animation.md",
+                "unity-biome-mcp-materials-vfx.md",
+                "unity-biome-mcp-physics-spatial.md"
+              ]
+            },
+            {
               "id": "unity-biome-mcp",
-              "description": "Operating the Unity Editor through the Unity Biome MCP server (v2.0.0) — choosing among its ~160 tools, addressing scene objects and assets, batching and transactional scene edits, the C# write → sync → test loop, NUnit and playtest runs, Play Mode probes, UI, media and physics authoring, and the evidence each kind of claim requires, including the server behaviours that silently rewrite paths, values and replies",
-              "version": "1.1.0",
+              "description": "Operating the Unity Editor through the Unity Biome MCP server (v3.0.3) — choosing among its ~160 tools, addressing scene objects and assets, batching and transactional scene edits, the C# write → sync → test loop, NUnit and playtest runs, Play Mode probes, UI, media and physics authoring, and the evidence each kind of claim requires, including the server behaviours that silently rewrite paths, values and replies",
+              "version": "1.2.0",
               "always": false,
               "references": [
                 "unity-biome-mcp-connection-session.md",
