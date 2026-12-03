@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "generated": "2026-11-30T03:40:39.950Z",
+  "generated": "2026-12-03T04:11:08.949Z",
   "modules": {
     "code": {
       "engines": {
@@ -221,6 +221,17 @@
               ]
             },
             {
+              "id": "lean-pool",
+              "description": "Lean Pool 2.x by Carlos Wilkes (namespace `Lean.Pool`, shipped under `Assets/Plugins/CW/LeanPool`) — reusing prefab clones and plain C# objects instead of Instantiate, Destroy and `new`: choosing between the static `LeanPool` facade and a direct `LeanGameObjectPool` reference, configuring pools (notification mode, strategy, preload, capacity, recycle, persist), resetting clone state through `IPoolable`, spawn and despawn semantics including delays and detaching, scene changes, `LeanClassPool<T>`, and the behaviours of the shipped source that the official documentation does not mention",
+              "version": "1.0.1",
+              "always": false,
+              "references": [
+                "lean-pool-api.md",
+                "lean-pool-spawn-semantics.md",
+                "lean-pool-diagnostics.md"
+              ]
+            },
+            {
               "id": "leantween",
               "description": "LeanTween tweening library for Unity — tween creation and chaining, sequence composition via LTSeq, tween lifecycle control, easing types, callbacks, value animation, and event system",
               "version": "1.0.0",
@@ -237,6 +248,31 @@
               "description": "ManualDI dependency injection framework for Unity/C# — binding and resolving dependencies via `DiContainerBindings`, container lifecycle management, Unity3D integration via `MonoBehaviourInstaller`, `MonoBehaviourRootEntryPoint`, and `MonoBehaviourSubordinateEntryPoint`",
               "version": "1.0.0",
               "always": false
+            },
+            {
+              "id": "mirrasdk5",
+              "description": "MirraSDK5 (UPM package `com.romanlee17.mirrasdk5`, v5.2.6, namespaces `MirraGames.SDK` and `MirraGames.SDK.Common`) — a cross-platform Unity facade that sends ads, in-game purchases, saves, analytics, achievements and leaderboards, remote flags, localization, platform, player, device, asset loading, audio, time scale and pause through one static `MirraSDK` API backed by per-platform providers. This rule covers how initialization and provider configurations work, which Unity globals the SDK takes over, how its callbacks behave, where the official docs disagree with the shipped code, and which per-module reference to open",
+              "version": "1.0.1",
+              "always": false,
+              "references": [
+                "mirrasdk5-setup.md",
+                "mirrasdk5-achievements.md",
+                "mirrasdk5-ads.md",
+                "mirrasdk5-analytics.md",
+                "mirrasdk5-assets.md",
+                "mirrasdk5-audio.md",
+                "mirrasdk5-data.md",
+                "mirrasdk5-device.md",
+                "mirrasdk5-flags.md",
+                "mirrasdk5-language.md",
+                "mirrasdk5-pause.md",
+                "mirrasdk5-payments.md",
+                "mirrasdk5-platform.md",
+                "mirrasdk5-player.md",
+                "mirrasdk5-time.md",
+                "mirrasdk5-extensions.md",
+                "mirrasdk5-webgl-template.md"
+              ]
             },
             {
               "id": "mirror",
