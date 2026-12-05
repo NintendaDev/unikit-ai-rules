@@ -2,7 +2,7 @@
 
 > See also: [unity-cli.md](../unity-cli.md) · [unity-cli-sprites-atlases.md](unity-cli-sprites-atlases.md) · [unity-cli-materials-shaders.md](unity-cli-materials-shaders.md) · [unity-cli-projects-templates.md](unity-cli-projects-templates.md) · [unity-cli-version-control.md](unity-cli-version-control.md)
 
-Written against Unity CLI 1.1.0 and com.unity.pipeline 1.0.1; the live catalog (`unity command --query <term> --format json`) outranks this page.
+Written against Unity CLI 1.1.0 (also checked on 1.3.0) and com.unity.pipeline 1.0.1; the live catalog (`unity command --query <term> --format json`) outranks this page.
 
 ---
 

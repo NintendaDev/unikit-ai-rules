@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "generated": "2026-12-03T04:11:08.949Z",
+  "generated": "2026-12-05T08:01:37.241Z",
   "modules": {
     "code": {
       "engines": {
@@ -504,7 +504,7 @@
             {
               "id": "unity-cli",
               "description": "Operating Unity from a terminal or an AI agent with the Unity CLI (`unity`, 1.1.0 and later) and its live-Editor layer (the `com.unity.pipeline` package, 1.0.1 and later) — choosing between standalone commands and `unity command` against a running Editor, installing Editors and creating projects, authoring scenes, prefabs, GameObjects, UI, sprites, materials and animations through the CLI, compile, test and Play Mode loops, headless builds and CI, licenses, version control, and the behaviours where a call reports success but nothing changed",
-              "version": "2.0.0",
+              "version": "2.1.0",
               "always": false,
               "references": [
                 "unity-cli-install-diagnostics.md",

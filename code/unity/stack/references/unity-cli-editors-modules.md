@@ -1,7 +1,7 @@
 # Unity CLI — Editors, modules and releases
 > See also: [../unity-cli.md](../unity-cli.md) · [unity-cli-projects-templates.md](unity-cli-projects-templates.md) · [unity-cli-build-ci.md](unity-cli-build-ci.md) · [unity-cli-install-diagnostics.md](unity-cli-install-diagnostics.md)
 
-Written against Unity CLI 1.1.0; the CLI's own `--help` outranks this page.
+Written against Unity CLI 1.1.0 (also checked on 1.3.0); the CLI's own `--help` outranks this page.
 
 ---
 
@@ -18,6 +18,7 @@ Written against Unity CLI 1.1.0; the CLI's own `--help` outranks this page.
 | List module ids of a version | `unity install <version> --list-modules --format json` or `unity modules <version>` |
 | Add modules to an installed Editor | `unity install-modules -e <version> -m android --yes --accept-eula` |
 | Install what a project requires | `unity projects require "<project>" --yes` |
+| Keep installer downloads for reuse (CI runners) | `UNITY_DOWNLOAD_CACHE=<folder>` or `unity config set downloadCache <folder>` (CLI 1.2.0 and later) |
 | Newest patch of an installed line | `unity editors upgrade <version>` (`--all`, `--dry-run`) |
 | Remove an Editor | `unity uninstall <version> --yes` |
 | Find unused Editors | `unity editors prune` (report only) |
@@ -63,6 +64,8 @@ unity editors --installed --format json                  # read moduleNames of t
 - `--changeset <hash>` is for archive builds; `--force` reinstalls an existing Editor; `--resume` continues an interrupted download and recovers orphaned partials.
 - A failed module does not abort the batch: the command continues and exits non-zero. The ndjson `result` frame lists each item (`uid`, `name`, `kind`, `status`) so you can tell which modules landed.
 - Transient download failures retry twice by default (`UNITY_INSTALL_RETRIES`, or `--retries` on `install-modules` only; `unity install` has no such flag).
+- A download cache (`UNITY_DOWNLOAD_CACHE` or `unity config set downloadCache <folder>`, CLI 1.2.0 and later) keeps the installers of `install` and `install-modules` in that folder after the install. Several runners can share it at once: each installer is downloaded once, and its checksum is verified before reuse.
+- `unity editors --releases` fails when the releases service cannot be reached or answers with an error status (CLI 1.3.0 and later, as `unity releases` does): exit `7` unreachable, `14` a timeout, `3` a 401 or 403, `6` any other error status. An older CLI answered exit `0` with an empty list, so an empty list from it proves nothing.
 
 ## Add or repair modules later
 

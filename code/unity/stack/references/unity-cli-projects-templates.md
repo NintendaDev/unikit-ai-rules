@@ -1,7 +1,7 @@
 # Unity CLI — Projects, templates and new-project bootstrap
 > See also: [../unity-cli.md](../unity-cli.md) · [unity-cli-editors-modules.md](unity-cli-editors-modules.md) · [unity-cli-auth-cloud.md](unity-cli-auth-cloud.md) · [unity-cli-version-control.md](unity-cli-version-control.md) · [unity-cli-editor-session.md](unity-cli-editor-session.md)
 
-Written against Unity CLI 1.1.0; the CLI's own `--help` outranks this page.
+Written against Unity CLI 1.1.0 (also checked on 1.3.0); the CLI's own `--help` outranks this page.
 
 ---
 
@@ -54,7 +54,7 @@ unity open "<parent-dir>/MyGame" --until-ready --timeout 600 --format json
 - Step 6 exit `0` with `data.ready.outcome` `ready`. Wait by the project's full path, so an Editor open on a sibling checkout cannot end the wait.
 
 **Pitfalls**
-- `projects create` adds `com.unity.pipeline` with its default scaffolding unless `--bare` (the template alone). Its `--help` (CLI 1.1.0) names no `--no-skill`: `unity pipeline install` and `upgrade` install the CLI's `unity-pipeline` agent skill unless given `--no-skill`, and whether `create` installs it too is not documented, so check the agent's skills after creating a project from an agent. An unreachable registry only warns (exit `0`, `installed:false`, `PIPELINE_INSTALL_FAILED`); `pipeline install --project-path` retries. Pre-Unity-6 projects are skipped (`skipped: UNSUPPORTED_VERSION`).
+- `projects create` adds `com.unity.pipeline` with its default scaffolding unless `--bare` (the template alone). Its `--help` lists that scaffolding under Default scaffolding (CLI 1.2.0 and later): the Pipeline package, Cinemachine in 3D projects, Run In Background, the URP material version brought up to date when the project has no materials yet, and with a Unity Cloud link the Authentication, Remote Config and Cloud Save packages with their scripts; `data.steps` of the json lists each step. The same `--help` (CLI 1.1.0 and 1.3.0) names no `--no-skill`: `unity pipeline install` and `upgrade` install the CLI's `unity-pipeline` agent skill unless given `--no-skill`, and whether `create` installs it too is not documented, so check the agent's skills after creating a project from an agent. An unreachable registry only warns (exit `0`, `installed:false`, `PIPELINE_INSTALL_FAILED`); `pipeline install --project-path` retries. Pre-Unity-6 projects are skipped (`skipped: UNSUPPORTED_VERSION`).
 - Package installed while the Editor is already open: `unity status` reports `STATUS_PIPELINE_LOAD_PENDING` until the Editor window regains focus (or while it still imports). The CLI cannot trigger the refresh: ask the user to focus the Editor, then `unity status --until-ready`. Installing before the first open avoids it.
 - The project folder must be new or empty (hidden files and `.git` count): otherwise exit `6`, `Project path already exists`, nothing written.
 - Do not scaffold gameplay in batch mode (`unity run -- -executeMethod`) when an Editor can stay open: batch cannot see what it produced (a reference saved as null still reports success). Details: [unity-cli-editor-session.md](unity-cli-editor-session.md).

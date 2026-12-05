@@ -2,7 +2,7 @@
 
 > See also: [unity-cli-gameobjects-components.md](unity-cli-gameobjects-components.md), [unity-cli-prefabs.md](unity-cli-prefabs.md), [unity-cli-editor-session.md](unity-cli-editor-session.md), [unity-cli-tests.md](unity-cli-tests.md); base rule: [../unity-cli.md](../unity-cli.md).
 
-Written against Unity CLI 1.1.0 and com.unity.pipeline 1.0.1; the live catalog (`unity command --query <term> --format json`) outranks this page.
+Written against Unity CLI 1.1.0 (also checked on 1.3.0) and com.unity.pipeline 1.0.1; the live catalog (`unity command --query <term> --format json`) outranks this page.
 
 ---
 
@@ -106,8 +106,8 @@ unity command build get_settings --project-path "<project>"
 
 - Mutating scene commands (`create`, `open`, `save`, `save_all`, `set_active`, `add_to_build`, `remove_from_build`) are refused in Play Mode with a recoverable error before any state is touched; `list_open` and `get_hierarchy` are safe. Stop Play Mode before authoring.
 - `scene open` and `scene create` clear the Editor's Undo stack, so they are always rejected inside `job batch`, even non-transactional ([unity-cli-editor-session.md](unity-cli-editor-session.md)).
-- Before a test run, no open scene may have unsaved changes: an unsaved scene makes the run open a modal save dialog (`Scene(s) Have Been Modified`) that holds every call until its timeout (exit 18), and when nobody answers it the run cancels itself and the unsaved changes are gone (bridge `scene-4`). What happens to such a scene is the user's answer, never your own save or discard (`Testing` rule, `## Running Tests`). Require a test count above zero ([unity-cli-tests.md](unity-cli-tests.md)).
-- A read of the open scenes that was queued behind a test run can describe the temporary, unnamed scene the Test Runner opens: read the scenes again once the run is over.
+- Before a test run, no open scene may have unsaved changes: an unsaved scene makes the run open a modal save dialog (`Scene(s) Have Been Modified`) that holds every call until its timeout (exit 18). Left unanswered, it can hold every call until a person answers or the run can cancel itself: never wait for the cancel. Don't Save and a cancel lose the unsaved changes, Save writes them into the scene file, and after a cancel the Editor stays on an `Untitled` scene (bridge `scene-4`). What happens to such a scene is the user's answer, never your own save or discard (`Testing` rule, `## Running Tests`). Require a test count above zero ([unity-cli-tests.md](unity-cli-tests.md)).
+- A read of the open scenes that was queued behind a test run, or made right after the run answered, can describe the temporary, unnamed scene the Test Runner opens: read the scenes again; the next read waits until the scenes are back.
 - Object edits made by `gameobject`/`component` commands are Undo-able; a scene save is not.
 
 ## Pitfalls

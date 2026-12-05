@@ -2,7 +2,7 @@
 
 > See also: [unity-cli-multi-editor-worktrees.md](unity-cli-multi-editor-worktrees.md), [unity-cli-projects-templates.md](unity-cli-projects-templates.md), [unity-cli-assets-import.md](unity-cli-assets-import.md), [unity-cli-build-ci.md](unity-cli-build-ci.md)
 
-Written against Unity CLI 1.1.0; the CLI's own `--help` outranks this page.
+Written against Unity CLI 1.1.0 (also checked on 1.3.0); the CLI's own `--help` outranks this page.
 
 ---
 
@@ -165,4 +165,4 @@ unity uvcs lock list
 unity vcs uvcs review reply --review 42 --comment 7 --body "Fixed in cs:118"
 ```
 
-`review reply` needs `--review` and `--comment`; `review resolve` also needs `--changeset`. If `cm` is missing, follow the install hint the command prints (`unity plugin install plastic` on CLI 1.1.0; `unity plugins` lists the ids).
+`review reply` needs `--review` and `--comment`; `review resolve` also needs `--changeset`. If `cm` is missing, follow the install hint the command prints (`unity plugin install plastic` on CLI 1.1.0; `unity plugins` lists the ids). `unity plugin update` upgrades plugins the same as `unity plugin upgrade` (CLI 1.3.0 and later).

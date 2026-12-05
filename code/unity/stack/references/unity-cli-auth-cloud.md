@@ -1,7 +1,7 @@
 # Unity CLI — Sign-in, accounts and Unity Cloud
 > See also: [../unity-cli.md](../unity-cli.md) · [unity-cli-licenses.md](unity-cli-licenses.md) · [unity-cli-projects-templates.md](unity-cli-projects-templates.md) · [unity-cli-build-ci.md](unity-cli-build-ci.md)
 
-Written against Unity CLI 1.1.0; the CLI's own `--help` outranks this page.
+Written against Unity CLI 1.1.0 (also checked on 1.3.0); the CLI's own `--help` outranks this page.
 
 ---
 

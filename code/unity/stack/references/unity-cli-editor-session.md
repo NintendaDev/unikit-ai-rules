@@ -2,7 +2,7 @@
 
 > See also: [unity-cli-multi-editor-worktrees.md](unity-cli-multi-editor-worktrees.md), [unity-cli-scripts-compile-eval.md](unity-cli-scripts-compile-eval.md), [unity-cli-playmode-runtime.md](unity-cli-playmode-runtime.md), [unity-cli-tests.md](unity-cli-tests.md); base rule: [../unity-cli.md](../unity-cli.md).
 
-Written against Unity CLI 1.1.0 and com.unity.pipeline 1.0.1; the live catalog (`unity command --query <term> --format json`) outranks this page.
+Written against Unity CLI 1.1.0 (also checked on 1.3.0) and com.unity.pipeline 1.0.1; the live catalog (`unity command --query <term> --format json`) outranks this page.
 
 ---
 
@@ -21,7 +21,7 @@ Written against Unity CLI 1.1.0 and com.unity.pipeline 1.0.1; the live catalog (
 | Run a long command without blocking | `unity command <group> <name> --detach`, then `unity job status\|wait\|cancel <job-id>` |
 | Several Undo-grouped edits in one call | `unity command job batch --operations '<json>'` |
 | Wait server-side for a game/editor state | `unity command job wait -- --condition '<json>' --async true`, then `job wait_status` |
-| Is a dialog blocking the Editor? | `unity status --format json --project-path "<project>"` (`STATUS_BLOCKED_BY_DIALOG` with the title); `unity command editor dialog` where the Editor serves it |
+| Is a dialog blocking the Editor? | `unity status --format json --project-path "<project>"` (`STATUS_BLOCKED_BY_DIALOG` with the title, only at first; later exit 12 `STATUS_ALL_UNREACHABLE`); a short `unity command --timeout 10 editor status --project-path "<project>"` (exit 18 with the title); `unity command editor dialog` where the Editor serves it (Unity 7.0) |
 | Keep an unfocused Editor ticking | `unity command editor set_auto_tick` |
 | No connection and the project has compile errors | `unity status --format json` -> `safeMode.compileErrors` |
 
@@ -63,7 +63,7 @@ A command is `<group> <name>`; a group is **one token, dots included**: `editor.
 | Parameter names | as the schema spells them: package 1.0.1 writes every name with hyphens (`--dry-run`, `--include-inactive`); `--dry_run` or `--dryRun` is refused |
 | Wrong arguments | nothing runs, exit 2: with `--quiet` the reason is text on stderr (`has no parameter --x. Did you mean --y?`); an envelope carries `INVALID_COMMAND_ARGS` with `argProblems` (`unknownName` carries a `suggestion`, `typeMismatch` the expected type) |
 | Unknown command | exit 13 (`No command named '<name>' is available.`); the same exit answers a target the command could not resolve (`Could not resolve 'target'`) |
-| Flat names | `editor_status`, `set_autotick`, `recompile`, `run_tests`, `run_script`, `eval`, `package_add` come from pages for other Pipeline versions; write `editor status`, `editor set_auto_tick`, `script recompile`, `test run`, `script run`, `script eval`, `package add` and confirm in the live catalog. `unity command --obsolete-command-names` answers exit 6 on package 1.0.1: map by the table of the base rule |
+| Flat names | `editor_status`, `set_autotick`, `recompile`, `run_tests`, `run_script`, `eval`, `package_add` come from pages for other Pipeline versions. On package 1.0.1 a flat name answers exit 13 (`No command named 'editor_status' is available. Did you mean 'editor status'?`) and runs nothing, with no warning: the warning and the old names that keep working, which the CLI 1.2.0 changelog promises, do not happen there. Write `editor status`, `editor set_auto_tick`, `script recompile`, `test run`, `script run`, `script eval`, `package add` and confirm in the live catalog. `unity command --obsolete-command-names` answers exit 6 on package 1.0.1: map by the table of the base rule |
 
 Discovery flags (no command name given): `--query`, `--tag`, `--tags`, `--detail compact|full|groups|tags`, `--group-by flat|package|tag|group`, `--sort`, `--order`, `--offset`, `--limit`. With a command named, a listing flag goes into that command as its parameter: `--detail compact` on a command without a `detail` parameter is refused with exit 2, and a command that has one takes the value. The compact listing shows zero parameters for every command; read parameters with `--detail full` or from the group listing. `--query` alone is the unified search (CLI commands, plugins, Pipeline commands); with no connected Editor it exits 0 with CLI matches only and a hint, which is not proof that the project lacks the command. `unity command --detail full --format json` prints every command with its schema.
 
@@ -154,15 +154,16 @@ unity command editor set_auto_tick --project-path "<project>"      # enabled=tru
 
 ## Case: modal dialogs
 
-**When:** a call waits its whole `--timeout` and exits 18 (`EDITOR_BLOCKED_BY_DIALOG`; CLI 1.1.0, exit 14 before), `editor status` included; `unity status` answers exit 6 `STATUS_BLOCKED_BY_DIALOG` with the dialog's title. A test run on an unsaved scene opens one (`Scene(s) Have Been Modified`, see [unity-cli-tests.md](unity-cli-tests.md)). Right after a compile the same code can name a progress window of the Editor itself (`Compiling Scripts`, `Running managed callbacks`) that closes by itself: run `unity status --until-ready` again after a few seconds, a few times at most; a title that stays is a real dialog. Native message boxes and Editor-window modals are covered; OS file pickers are not (a timeout is then the only signal).
+**When:** a call waits its whole `--timeout` and exits 18 (`EDITOR_BLOCKED_BY_DIALOG`; CLI 1.1.0, exit 14 before), `editor status` included. With `--format json` that answer is an envelope on stdout even with `--quiet` (`success: false`, `data: null`, the code and a message that names the dialog), and the timeout text goes to stderr. `unity status` answers exit 6 `STATUS_BLOCKED_BY_DIALOG` with the dialog's title only at first: while the dialog stays (from about 50 seconds on, measured 2026-12-05 on CLI 1.3.0) it answers exit 12 `STATUS_ALL_UNREACHABLE` as if no Editor were open, and `--until-ready` ends with 12 too; a short `unity command --timeout 10 editor status` still answers 18 with the title. The message names a command that answers the dialog only when the Editor serves one, and otherwise says that a person has to answer it (CLI 1.2.0 and later). On macOS and Linux the dialog is recognised from CLI 1.2.0: the call exits 18 instead of 14, and `unity close` stops without `--force` (changelog, not measured). A test run on an unsaved scene opens one (`Scene(s) Have Been Modified`, see [unity-cli-tests.md](unity-cli-tests.md)). Right after a compile the same code can name a progress window of the Editor itself (`Compiling Scripts`, `Running managed callbacks`) that closes by itself: run `unity status --until-ready` again after a few seconds, a few times at most; a title that stays is a real dialog. Native message boxes and Editor-window modals are covered; OS file pickers are not (a timeout is then the only signal).
 
 **Steps:**
 ```bash
 unity status --format json --project-path "<project>"                           # the title of the dialog
+unity command --timeout 10 editor status --project-path "<project>"             # 18 with the title, when status says 12
 unity command editor dialog --project-path "<project>"                          # where the Editor serves it
 unity command editor dialog answer <id> <button> --project-path "<project>"     # index or label
 ```
-`unity command editor dialog` (CLI 1.0.0-beta.16 and later) works only on an Editor that serves it; Unity 6000.3 with package 1.0.1 answers exit 13 (no command by that name). Then nobody answers the dialog through the bridge: report its title, message and buttons to the user.
+`unity command editor dialog`, `editor dialog answer` and `editor lifecycle` answer only on Unity 7.0 Editors, and with `--json` give the Editor's own JSON (CLI 1.3.0 and later, changelog); Unity 6000.3 with package 1.0.1 answers exit 13 (no command by that name; measured on CLI 1.1.0 and 1.3.0). Then nobody answers the dialog through the bridge: report its title, message and buttons to the user.
 1. Rejected before it ran: once the dialog is closed, send the same command again.
 2. Timed out after dispatch: once the dialog is closed, **do not resend**; read the result (`unity job wait <job-id>` if it was a job).
 3. An answer can open another dialog (`pending`, innermost last): answer that next.
@@ -173,7 +174,7 @@ unity command editor dialog answer <id> <button> --project-path "<project>"     
 
 ## Case: no connection because of compile errors (Safe Mode)
 
-**When:** `unity command` cannot connect although an Editor is open; `unity status --format json` shows the row `unreachable` with `safeMode.compileErrors[]` (`file`, `line`, `column`, `code`, `message`), code `STATUS_SAFE_MODE` (exit 6). Packages do not load in Safe Mode. `unity recompile` cannot report errors of an Editor that started broken (it exits 12, no Editor answered; 7 before CLI 1.0.0).
+**When:** `unity command` cannot connect although an Editor is open; `unity status --format json` shows the row `unreachable` with `safeMode.compileErrors[]` (`file`, `line`, `column`, `code`, `message`), code `STATUS_SAFE_MODE` (exit 6). A row `unreachable` without `safeMode` can also be a modal dialog: make a short call first (`unity command --timeout 10 editor status`); exit 18 with `EDITOR_BLOCKED_BY_DIALOG` is a dialog, not Safe Mode (see the case above). Packages do not load in Safe Mode. `unity recompile` cannot report errors of an Editor that started broken (it exits 12, no Editor answered; 7 before CLI 1.0.0).
 
 **Steps:**
 ```bash

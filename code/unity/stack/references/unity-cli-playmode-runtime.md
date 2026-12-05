@@ -1,7 +1,7 @@
 # Unity CLI — Play Mode, runtime commands, capture, console, dev Player
 > See also: [unity-cli-editor-session.md](unity-cli-editor-session.md), [unity-cli-scripts-compile-eval.md](unity-cli-scripts-compile-eval.md), [unity-cli-tests.md](unity-cli-tests.md), [unity-cli-build-ci.md](unity-cli-build-ci.md)
 
-Written against Unity CLI 1.1.0 and com.unity.pipeline 1.0.1; the live catalog (`unity command --query <term> --format json`) outranks this page.
+Written against Unity CLI 1.1.0 (also checked on 1.3.0) and com.unity.pipeline 1.0.1; the live catalog (`unity command --query <term> --format json`) outranks this page.
 
 ---
 

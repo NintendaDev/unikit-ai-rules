@@ -1,7 +1,7 @@
 # Unity CLI — Licenses
 > See also: [../unity-cli.md](../unity-cli.md) · [unity-cli-auth-cloud.md](unity-cli-auth-cloud.md) · [unity-cli-build-ci.md](unity-cli-build-ci.md) · [unity-cli-install-diagnostics.md](unity-cli-install-diagnostics.md)
 
-Written against Unity CLI 1.1.0; the CLI's own `--help` outranks this page.
+Written against Unity CLI 1.1.0 (also checked on 1.3.0); the CLI's own `--help` outranks this page.
 
 ---
 
@@ -18,6 +18,7 @@ Written against Unity CLI 1.1.0; the CLI's own `--help` outranks this page.
 | Air-gapped: request, then import | `unity license activate --generate-request ./unity.alf`, later `--file ./Unity_lic.ulf` |
 | Give the seat back | `unity license return --yes` |
 | Configured floating server(s) | `unity license servers` |
+| Set, turn off or turn back on the floating server for every user of the machine | `unity license server set <url>` / `disable` / `enable` (CLI 1.2.0 and later; administrator rights) |
 | Can this machine finish a build (CI preflight) | `unity doctor --ci` (exit `6` no licence / `7` retry) |
 
 `activate` takes **exactly one** mode flag; combining them is a usage error (exit `2`).
@@ -62,7 +63,7 @@ unity license status --format json                                              
 unity license return --yes --non-interactive                                                # run it even when the job failed or was cancelled
 ```
 
-- Store the serial as the CI secret `UNITY_LICENSE_SERIAL` (the name `unity ci init` generates; it references secrets by name only and writes none). Floating: replace the first line with `unity license activate --floating`. Offline: `--file`.
+- Store the serial as the CI secret `UNITY_LICENSE_SERIAL` (the name `unity ci init` generates; it references secrets by name only and writes none). Floating: replace the first line with `unity license activate --floating`; a GitHub Actions workflow from `unity ci init` points the Editor at the server named by the repository variable `UNITY_LICENSE_SERVER` instead (CLI 1.2.0 and later, see [unity-cli-build-ci.md](unity-cli-build-ci.md)). Offline: `--file`.
 - **Always return.** A serial seat that is never returned keeps counting against the serial's activation limit. Put `return` in a step that runs on failure and cancel (`if: always()` on GitHub Actions). `return` frees serial-activated licences as well as assigned seats, one by one; when only some can be freed the output (and JSON `returned` / `failed`) says which, instead of failing wholesale.
 - Without a terminal, `return` needs `--yes`, also with `--json`.
 - A resident headless Editor (kept for the live Editor loop) holds a seat until it exits; stop it before the job ends.
@@ -78,6 +79,8 @@ unity license activate --floating
 ```
 
 Check `server status` for free seats before `--floating`. A missing server configuration is exit `4`, an unreachable one exit `6`. Return the lease when the job ends.
+
+**Setting the server** (CLI 1.2.0 and later) changes the machine for every user, so it is the user's decision: `unity license server set <url>` saves the server for every user of the computer, so `services-config.json` is no longer edited by hand; it first checks that the server answers as healthy (`--force` skips the check, for a computer set up offline). `unity license server disable` turns floating licensing off and keeps the server, `enable` turns it back on, and `--work-offline` / `--no-work-offline` on `set` or `enable` lets users borrow a floating license to work offline or stops it (the server must allow borrowing too). Run them with `sudo` on macOS and Linux or from an elevated terminal on Windows, then close Unity Hub and every Editor to apply the change. `server status` and `servers` say when floating licensing is turned off; `unity license server health` checks the server's health.
 
 ## Offline and air-gapped machines
 

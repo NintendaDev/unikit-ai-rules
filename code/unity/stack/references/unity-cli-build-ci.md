@@ -2,7 +2,7 @@
 
 > See also: [unity-cli-licenses.md](unity-cli-licenses.md), [unity-cli-tests.md](unity-cli-tests.md), [unity-cli-scenes.md](unity-cli-scenes.md), [unity-cli-editor-session.md](unity-cli-editor-session.md)
 
-Written against Unity CLI 1.1.0; the CLI's own `--help` outranks this page.
+Written against Unity CLI 1.1.0 (also checked on 1.3.0); the CLI's own `--help` outranks this page.
 
 ---
 
@@ -18,9 +18,10 @@ Written against Unity CLI 1.1.0; the CLI's own `--help` outranks this page.
 | Any other headless batch work | `unity run <project> -- -executeMethod Class.Method` |
 | Run a registered `[CliCommand]` headlessly | `unity run <project> --command <name> -- --arg value` |
 | Build from an Editor that is already open | `unity command build run --target <t> --confirm true`, then `unity command build status` |
-| Scaffold a CI workflow (GitHub Actions or GitLab) | `unity ci init [--provider gitlab] [--target Android] [--shards 4]` |
+| Scaffold a CI workflow (GitHub Actions or GitLab) | `unity ci init [--provider gitlab] [--target Android] [--shards 4]`; `--container` for Unity's container image (CLI 1.3.0 and later) |
 | Cache key for the CI `Library/` cache | `unity cache key [<project>] --target <t>` |
 | Fail a pipeline in seconds when the machine cannot build | `unity doctor --ci` |
+| Sign-in, organizations, license, Editors and accepted terms in one read | `unity preflight --format json` (CLI 1.2.0 and later; exit `0`, `19` or `6`) |
 | Only "does it compile?" with an Editor open | `unity recompile`, see [unity-cli-scripts-compile-eval.md](unity-cli-scripts-compile-eval.md) |
 | Test run inside the pipeline | [unity-cli-tests.md](unity-cli-tests.md) |
 
@@ -109,7 +110,7 @@ unity command build status                           # repeat until status is "c
 
 ## Case: CI pipeline (license, preflight, test, build, return)
 
-**Scaffold first:** `unity ci init --dry-run` prints the workflow; `unity ci init` writes `.github/workflows/unity.yml` (or `--provider gitlab` writes `.gitlab-ci.yml`). It installs the CLI, restores the editor download cache and `Library/`, installs the editor from `ProjectVersion.txt`, activates a license, runs `doctor --ci`, tests with JUnit, builds, uploads, and returns the license in a teardown that also runs on failure. It references secrets by name only: `UNITY_SERVICE_ACCOUNT_ID`, `UNITY_SERVICE_ACCOUNT_SECRET`, `UNITY_LICENSE_SERIAL`. Scripted runs (no TTY, `--non-interactive`, machine `--format`) never prompt; an existing workflow then needs `--overwrite` (exit `2` otherwise). `--shards <2..64>` splits tests, builds in its own job, and reseeds the inventory when any `.cs`, `.asmdef`, `.asmref` or `packages-lock.json` changed. For standalone desktop targets it adds no editor module (il2cpp, mono and server variants are a guess): choose the module in the install step yourself.
+**Scaffold first:** `unity ci init --dry-run` prints the workflow; `unity ci init` writes `.github/workflows/unity.yml` (or `--provider gitlab` writes `.gitlab-ci.yml`). It installs the CLI (on GitHub Actions with the `Unity-Technologies/setup-unity-cli@v1` action, which caches the CLI between runs; CLI 1.2.0 and later), restores the editor download cache and `Library/`, installs the editor from `ProjectVersion.txt`, activates a license, runs `doctor --ci`, tests with JUnit, builds, uploads, and returns the license in a teardown that also runs on failure. It references secrets by name only: `UNITY_SERVICE_ACCOUNT_ID`, `UNITY_SERVICE_ACCOUNT_SECRET`, `UNITY_LICENSE_SERIAL`. A GitHub Actions workflow uses a floating license server instead of a serial when the repository variable `UNITY_LICENSE_SERVER` holds the server's URL, and a server that requires client authentication reads the secret `UNITY_LICENSING_SERVER_API_KEY` (CLI 1.2.0 and later). `--container` (CLI 1.3.0 and later, GitHub Actions only) runs every job in Unity's official `unity/editor-base` container image with the Headless Editor and builds `StandaloneLinux64`; it needs Unity 6000.7 or later, a self-hosted Linux x64 runner and a floating license server (`UNITY_LICENSE_SERVER`). Scripted runs (no TTY, `--non-interactive`, machine `--format`) never prompt; an existing workflow then needs `--overwrite` (exit `2` otherwise). `--shards <2..64>` splits tests, builds in its own job, and reseeds the inventory when any `.cs`, `.asmdef`, `.asmref` or `packages-lock.json` changed. For standalone desktop targets it adds no editor module (il2cpp, mono and server variants are a guess): choose the module in the install step yourself.
 
 **Hand-written sequence** (the order matters; the license is returned even when a step fails):
 
@@ -128,6 +129,8 @@ A service account cannot activate a license; activation modes (`--serial`, `--fl
 - `--format github` turns errors and warnings into `::error::` / `::warning::` annotations (inert elsewhere); it is not a replacement for the JUnit report. Never hand-build `::` lines around CLI output.
 - A test exit `8` is a verdict, `6` is infrastructure: see [unity-cli-tests.md](unity-cli-tests.md) before wrapping the test step in a retry.
 - `doctor --ci` is explicit, never inferred from `CI=true`; with a redirected stdout the default format is `tsv`, which leads with a `verdict` row.
+- `unity preflight` (CLI 1.2.0 and later) runs `auth status`, `cloud orgs`, `license status`, `editors --installed` and `terms status` and reports each as a section. A signed-out account or a missing license is an answer, not a failure: exit `0` when every section was read, `19` (`PARTIAL_RESULT`, `PREFLIGHT_PARTIAL`) when some were not, `6` when none were. It reads; `doctor --ci` still decides whether the machine can build.
+- `UNITY_CLI_DEPRECATIONS=error` (CLI 1.2.0 and later; off by default) makes a deprecated command, option, value or environment variable fail the run with exit `2` (`DEPRECATED_USAGE`) instead of the warning printed once per run on stderr and into `warnings` of json and ndjson output. Set it in CI to catch a removal before it lands; a deprecation raised mid-run still only warns.
 
 ## Case: caches and the Accelerator
 

@@ -1,5 +1,5 @@
 ---
-version: 2.0.0
+version: 2.1.0
 ---
 
 # Unity CLI
@@ -102,13 +102,14 @@ Parameters follow the command name as the schema names them: `unity command <gro
 | 9 | `INSTALL_LOCKED` | yes | another process holds the install lock |
 | 10 | `READY_TIMEOUT` | yes | the Editor did not become ready in time |
 | 11 | `NOT_FOUND` | no | project, release or module does not exist |
-| 12 | `EDITOR_UNREACHABLE` | yes | no running Editor answered or matched — `unity recompile` too |
+| 12 | `EDITOR_UNREACHABLE` | yes | no running Editor answered or matched — `unity recompile` too. `unity status` also answers 12 (`STATUS_ALL_UNREACHABLE`) while a modal dialog holds a running Editor: a short `unity command --timeout 10 … editor status` then answers 18 with the title of the dialog |
 | 13 | `REMOTE_COMMAND_FAILED` | no | the Editor answered but has no command by that name, or could not resolve the target the command names |
 | 14 | `TIMEOUT` | yes | an Editor request, HTTP request or batch run ran out of time |
 | 15 | `RUN_FAILED` | no | a build or job the command waited on finished unsuccessfully |
 | 16 | `JOB_SUSPENDED` | yes | a job the command watched waits on a person to resume or approve it |
 | 17 | `UNAVAILABLE` | yes | the target answered but is busy (`EDITOR_BUSY`) |
 | 18 | `AWAITING_INPUT` | yes, once the person answered | the target waits on a person first: a modal dialog held the call until its `--timeout` (`EDITOR_BLOCKED_BY_DIALOG`) — report the dialog |
+| 19 | `PARTIAL_RESULT` | yes | `unity preflight` answered, but part of its report could not be read (`PREFLIGHT_PARTIAL`; CLI 1.2.0 and later) — 6 when no part could be read |
 | 130 / 143 | `INTERRUPTED` / `TERMINATED` | yes | Ctrl-C / SIGTERM |
 | 141 | `OUTPUT_CLOSED` | no | the reader of stdout closed the pipe |
 
@@ -166,7 +167,7 @@ No reference file exists for: the CLI's own MCP server (`unity mcp`), the cloud 
 |---|---|
 | https://docs.unity.com/en-us/unity-cli , `/use-unity-cli` , `/unity-cli-reference` | the two-layer model, command groups, install and update, exit codes |
 | Unity-Technologies/skills — `skills/unity-cli`, `skills/unity-pipeline` | the work loop, hard rules, exit-code table, flags and variables, Safe Mode and sandbox guidance |
-| Unity-Technologies/skills — `skills/ui-ugui`, `skills/sprite-editor`, `skills/manage-sprite-atlas`, `skills/unity-package-management` | which task families the lookup table must route, the UI rows |
+| Unity-Technologies/skills — `skills/ui-ugui`, `skills/sprite-editor`, `skills/manage-sprite-atlas`, `skills/unity-package-management` | which task families the lookup table must route, the UI rows. CLI 1.3.0 no longer installs `ui`, `ui-imgui`, `ui-ugui` or `ui-uitk` with `unity skill install` (it installs `create-ui` instead); the rows were written from the repository, not from an installed skill |
 | The CLI skill and the Pipeline package documentation, collected for the first version of this rule (2026-10-27) | layer boundaries, Editor-driving model |
-| `unity --help` and `unity <command> --help` of CLI 1.1.0, `unity changelog` from 1.0.0-beta.15 to 1.1.0, the live catalog of package 1.0.1 (`unity command --detail full`), the measurements of 2026-11-29 | every command, parameter, flag, default and exit code this rule and its references were checked against |
+| `unity --help` and `unity <command> --help` of CLI 1.1.0 and 1.3.0, `unity commands --format json` of both, `unity changelog` from 1.0.0-beta.15 to 1.3.0, the live catalog of package 1.0.1 (`unity command --detail full`), the measurements of 2026-11-29 (CLI 1.1.0) and 2026-12-05 (CLI 1.3.0) | every command, parameter, flag, default and exit code this rule and its references were checked against |
 | `.unikit/system/engine-bridges/unity-cli/INDEX.md` | failure classes and checks the hard rules point to |

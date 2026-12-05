@@ -1,7 +1,7 @@
 # Unity CLI — Install, update and diagnostics
 > See also: [../unity-cli.md](../unity-cli.md) · [unity-cli-editor-session.md](unity-cli-editor-session.md) · [unity-cli-build-ci.md](unity-cli-build-ci.md) · [unity-cli-auth-cloud.md](unity-cli-auth-cloud.md)
 
-Written against Unity CLI 1.1.0; the CLI's own `--help` outranks this page.
+Written against Unity CLI 1.1.0 (also checked on 1.3.0); the CLI's own `--help` outranks this page.
 
 ---
 
@@ -14,11 +14,12 @@ Written against Unity CLI 1.1.0; the CLI's own `--help` outranks this page.
 | Install the CLI, Windows (PowerShell) | `irm https://unity.com/install.ps1 \| iex` or `winget install Unity.CLI` |
 | Is a newer CLI out (read-only) | `unity self-update --check --format json` |
 | Update the CLI | `unity self-update --yes` (alias `unity upgrade`) |
-| Pin / install an exact CLI version | `unity self-update --target 1.1.0 --yes` (`v1.0.0`, `latest` also accepted) |
+| Pin / install an exact CLI version | `unity self-update --target 1.3.0 --yes` (`v1.0.0`, `latest` also accepted) |
 | Preview or undo an update | `unity self-update --dry-run` / `unity self-update --rollback` |
 | Why does the CLI not update | `unity diagnose update` |
 | Release notes of a version | `unity changelog --target latest` |
 | One-shot health report | `unity doctor --format json` |
+| Sign-in, organizations, license, Editors and accepted terms in one read | `unity preflight --format json` (CLI 1.2.0 and later; exit `0` all read, `19` some, `6` none) |
 | Paths, versions, resolved proxy | `unity env --format json` |
 | The CLI's own log | `unity logs --tail 50 --level error` |
 | The running Editor's console | `unity logs --console --level error --project-path "<project>"` |
@@ -62,7 +63,7 @@ unity doctor --format json            # install dir on PATH, shadowing binaries,
 unity self-update --check --format json                  # read-only; a beta install follows betas
 unity self-update --check --channel stable --format json # move a beta install to the stable channel
 unity changelog --target latest                          # read the notes before updating
-unity self-update --target 1.1.0 --yes                  # pin (also: --target latest, --channel beta|stable)
+unity self-update --target 1.3.0 --yes                  # pin (also: --target latest, --channel beta|stable)
 unity self-update --rollback                             # restore the binary installed before the last update
 ```
 
@@ -92,7 +93,7 @@ Piped stdout defaults to `tsv`, not JSON: pass `--format json` explicitly. Do no
 
 ## Something is odd: diagnose in this order
 
-1. `unity doctor --format json` - platform, auth, installed Editors, recent CLI log lines, resolved proxy and accelerator, `PATH` health, third-party component list. `unity doctor --ci` is the pipeline preflight (exit `6` definitive, `7` retryable): recipe in [unity-cli-build-ci.md](unity-cli-build-ci.md).
+1. `unity doctor --format json` - platform, auth, installed Editors, recent CLI log lines, resolved proxy and accelerator, `PATH` health, third-party component list. `unity doctor --ci` is the pipeline preflight (exit `6` definitive, `7` retryable): recipe in [unity-cli-build-ci.md](unity-cli-build-ci.md). From CLI 1.3.0 `doctor` sends one request to Unity services through the configured proxy and reports a failed check with its reason (connection refused, 407, 403, an untrusted certificate of an intercepting proxy, a timeout), and it no longer prints the signed-in user's name and email (the json drops `auth.name` and `auth.email`).
 2. `unity env --format json` - user data, Editor install, download cache and config paths.
 3. `unity logs --level error --tail 100` - the **CLI's** log (`cli-log.json`), levels `trace` to `fatal`; `--follow` streams, e.g. during an install.
 4. `unity logs --console --follow --format ndjson --project-path "<project>"` - the **Editor** console (needs the Pipeline package loaded; exit `12` if no Editor runs). It survives script reloads. Compile errors that put the Editor into Safe Mode are read here or from `Editor.log`: see [unity-cli-editor-session.md](unity-cli-editor-session.md).
@@ -114,10 +115,10 @@ unity config accelerator cache.example.com:10080    # host:port, never a URL (a 
 unity config resolve build.target "<project>"       # value + source: env | project | global | default
 ```
 
-- Proxy order: `--proxy` > `UNITY_PROXY` > `HTTPS_PROXY` / `HTTP_PROXY` / `ALL_PROXY` / `NO_PROXY` > persisted `proxy.json` > system proxy. An invalid `--proxy` is exit `2`. A URL on the command line (`--proxy`, `config proxy <url>`) leaks credentials into the process list and CI logs; Kerberos needs none.
-- `--log-proxy` (or `UNITY_LOG_PROXY=1`) writes one redacted entry per request to `proxy-request.json`; use it once to reproduce a proxy issue.
+- Proxy order: `--proxy` > `UNITY_PROXY` > `HTTPS_PROXY` / `HTTP_PROXY` / `ALL_PROXY` / `NO_PROXY` > persisted `proxy.json` > system proxy. An invalid `--proxy` is exit `2`. A URL on the command line (`--proxy`, `config proxy <url>`) leaks credentials into the process list and CI logs; Kerberos needs none, and from CLI 1.3.0 neither does an NTLM-only proxy on Windows (the CLI signs in with the Windows identity). `--proxy` never accepted a PAC script (CLI 1.3.0 removed the example from `--help`): set a PAC script in the operating system's proxy settings. A quoted `UNITY_PROXY` (what cmd.exe `set UNITY_PROXY="http://host:8080"` stores) is used, and a proxy variable the CLI cannot use is named in a warning (CLI 1.3.0).
+- `--log-proxy` (or `UNITY_LOG_PROXY=1`) writes one redacted entry per request to `proxy-request.json`; use it once to reproduce a proxy issue. From CLI 1.3.0 it logs every outbound request (downloads, the `unity bug` upload and the update check included), each entry's `route` says whether the request went through the proxy or direct and why, and `UNITY_LOG_PROXY` also accepts `yes` and `on`.
 - Accelerator order: `--accelerator` (only on `run` / `test` / `build`, after the command name; see [unity-cli-build-ci.md](unity-cli-build-ci.md)) > `UNITY_ACCELERATOR` > persisted `accelerator.json`. A project whose `m_CacheServerMode` is Disabled ignores the injected flags (the CLI warns).
-- `config get|set|unset` keys: `proxy`, `proxy.bypass`, `accelerator`, `update-check`, `proxyRequestLogging`, plus the nine `build.*` / `test.*` keys of a committed `ProjectSettings/UnityCliConfig.json`. Unknown key or bad value is exit `2`. `unity config path` prints the settings file.
+- `config get|set|unset` keys: `proxy`, `proxy.bypass`, `accelerator`, `update-check`, `proxyRequestLogging`, `downloadCache` (CLI 1.2.0 and later: the folder `unity install` and `install-modules` keep their downloads in, also `UNITY_DOWNLOAD_CACHE`; see [unity-cli-editors-modules.md](unity-cli-editors-modules.md)), plus the nine `build.*` / `test.*` keys of a committed `ProjectSettings/UnityCliConfig.json`. Unknown key or bad value is exit `2`. `unity config path` prints the settings file.
 - `unity context` bundles five defaults (account, organization, cloud project, default editor, install path). `use` is all-or-nothing and clears what the context does not pin (except the account). It is unrelated to `build --profile`.
 
 ---
